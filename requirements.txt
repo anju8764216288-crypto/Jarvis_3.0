@@ -1,0 +1,7 @@
+SpeechRecognition
+PyAudio
+gTTS
+pygame
+psutil
+wikipedia
+google-generativeai
