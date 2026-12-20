@@ -1,388 +1,470 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>J.A.R.V.I.S. 3.0</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>J.A.R.V.I.S. 3.0 — Offline AI &amp; Knowledge Vault</title>
+  <meta name="description" content="Installable offline-capable personal AI assistant with local Ollama streaming, PDF & notes Knowledge Vault RAG, voice tools, and Course Studio.">
+  <meta name="theme-color" content="#050B14">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JARVIS 3.0">
 
-<style>
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-}
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
 
-body {
-    background: #050b14;
-    color: #e5f6ff;
-    font-family: Arial, sans-serif;
-    min-height: 100vh;
-}
-
-header {
-    padding: 22px;
-    border-bottom: 1px solid #123c50;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
-
-.logo {
-    color: #00d9ff;
-    font-size: 25px;
-    letter-spacing: 3px;
-    font-weight: bold;
-}
-
-.status {
-    color: #00ff9d;
-    font-size: 12px;
-}
-
-.container {
-    max-width: 900px;
-    margin: auto;
-    padding: 25px 16px;
-}
-
-.dashboard {
-    text-align: center;
-    padding: 30px 10px;
-}
-
-.circle {
-    width: 160px;
-    height: 160px;
-    border: 2px solid #00cfff;
-    border-radius: 50%;
-    margin: auto;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    font-size: 50px;
-    color: #00d9ff;
-    box-shadow: 0 0 25px #007bff55,
-                inset 0 0 25px #007bff33;
-    animation: pulse 3s infinite;
-}
-
-@keyframes pulse {
-    50% {
-        box-shadow: 0 0 45px #00cfff99,
-        inset 0 0 35px #00cfff55;
-    }
-}
-
-h2 {
-    margin-top: 20px;
-    color: #00d9ff;
-}
-
-#clock {
-    color: #8daabb;
-    margin-top: 10px;
-}
-
-.chatbox {
-    background: #0a1725;
-    border: 1px solid #16445b;
-    border-radius: 14px;
-    padding: 18px;
-    margin-top: 20px;
-}
-
-.chatbox h3 {
-    color: #00d9ff;
-    margin-bottom: 15px;
-}
-
-#messages {
-    height: 300px;
-    overflow-y: auto;
-    padding: 10px;
-}
-
-.message {
-    margin: 10px 0;
-    padding: 12px;
-    border-radius: 10px;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
-}
-
-.user {
-    background: #123d57;
-    text-align: right;
-}
-
-.jarvis {
-    background: #102b32;
-    border-left: 3px solid #00d9ff;
-}
-
-.controls {
-    display: flex;
-    gap: 8px;
-    margin-top: 15px;
-}
-
-input {
-    flex: 1;
-    min-width: 0;
-    background: #07111d;
-    border: 1px solid #17617d;
-    border-radius: 8px;
-    padding: 13px;
-    color: white;
-    outline: none;
-}
-
-button {
-    border: none;
-    border-radius: 8px;
-    padding: 12px 15px;
-    background: #007da5;
-    color: white;
-    cursor: pointer;
-    font-weight: bold;
-}
-
-button:active {
-    transform: scale(.96);
-}
-
-.mic {
-    background: #006b58;
-}
-
-.info {
-    margin-top: 20px;
-    padding: 15px;
-    background: #0a1725;
-    border: 1px solid #16445b;
-    border-radius: 10px;
-    color: #8daabb;
-    font-size: 13px;
-    line-height: 1.7;
-}
-
-footer {
-    text-align: center;
-    padding: 25px;
-    color: #54758a;
-    font-size: 12px;
-}
-
-@media(max-width: 500px) {
-    .logo { font-size: 19px; }
-    .controls { flex-wrap: wrap; }
-    .controls input { flex-basis: 100%; }
-    #messages { height: 260px; }
-}
-</style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/styles.css">
 </head>
-
 <body>
+  <div class="app-shell">
+    <!-- Desktop Left Navigation Rail (>= 768px) -->
+    <aside class="sidebar" aria-label="Workspace navigation">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="8"/>
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+            <path d="M12 8l4 4-4 4-4-4z" fill="currentColor" stroke="none"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">J.A.R.V.I.S.</span>
+          <span class="brand-sub">v3.0 · Offline AI</span>
+        </div>
+      </div>
 
-<header>
-    <div class="logo">J.A.R.V.I.S. 3.0</div>
-    <div class="status" id="status">● ONLINE UI</div>
-</header>
+      <nav class="nav-list">
+        <button type="button" class="nav-item active" data-view="command">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Command</span>
+        </button>
+        <button type="button" class="nav-item" data-view="vault">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Knowledge Vault</span>
+          <span class="nav-count" id="navCountVault">0</span>
+        </button>
+        <button type="button" class="nav-item" data-view="notes">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Notes &amp; Tasks</span>
+          <span class="nav-count" id="navCountNotes">0</span>
+        </button>
+        <button type="button" class="nav-item" data-view="courses">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+          <span>Course Studio</span>
+          <span class="nav-count" id="navCountCourses">0</span>
+        </button>
+        <button type="button" class="nav-item" data-view="memory">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+          <span>Memory Bank</span>
+          <span class="nav-count" id="navCountMemory">0</span>
+        </button>
+        <button type="button" class="nav-item" data-view="parameters">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Parameters</span>
+        </button>
+      </nav>
 
-<div class="container">
+      <div class="rail-footer">
+        <div class="status-line">
+          <span class="status-dot" id="railStatusDot"></span>
+          <span id="railStatusText">Offline Ready</span>
+        </div>
+        <div class="rail-meta" id="railModelText">ollama-first · llama3.2:3b</div>
+      </div>
+    </aside>
 
-    <section class="dashboard">
+    <!-- Main Column -->
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="mobile-brand-mark" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="8"/>
+              <path d="M12 8l4 4-4 4-4-4z" fill="currentColor" stroke="none"/>
+            </svg>
+          </div>
+          <h1 class="topbar-title" id="topbarTitle">Command</h1>
+          <span class="topbar-meta" id="topbarMeta">Local Ollama + Vault RAG · Zero quota</span>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-sm" id="btnInstallApp" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span class="btn-label-desktop">Install App</span>
+          </button>
+          <button type="button" class="btn btn-sm" id="btnExportCurrent" title="Download Markdown (.md)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></svg>
+            <span class="btn-label-desktop">Export .md</span>
+          </button>
+        </div>
+      </header>
 
-        <div class="circle">J</div>
+      <main class="workspace-area">
+        <!-- VIEW: Command -->
+        <section class="view active" id="view-command" aria-label="Command workspace">
+          <div class="command-layout">
+            <div class="session-strip" id="sessionStrip"></div>
+            <div class="timer-strip" id="timerStrip"></div>
 
-        <h2>GOOD DAY, BOSS</h2>
-
-        <p id="clock"></p>
-
-        <p style="margin-top:15px;color:#8daabb">
-            Just A Rather Very Intelligent System
-        </p>
-
-    </section>
-
-    <section class="chatbox">
-
-        <h3>JARVIS ASSISTANT</h3>
-
-        <div id="messages">
-            <div class="message jarvis">
-                JARVIS: Hello Boss! I am ready.
-                What can I do for you?
+            <div class="messages-scroll" id="messagesScroll">
+              <div class="messages-inner" id="messagesList"></div>
             </div>
-        </div>
 
-        <div class="controls">
+            <div class="composer-wrap">
+              <div class="composer-inner">
+                <div class="composer-toolbar">
+                  <label class="toggle-label">
+                    <input type="checkbox" id="toggleVaultRag" checked>
+                    <span>Include Vault &amp; Notes</span>
+                  </label>
+                  <div class="composer-status" id="composerStatus">
+                    <span class="status-dot" id="composerDot"></span>
+                    <span id="composerStatusText">Checking local engine…</span>
+                  </div>
+                </div>
+                <div class="composer-box">
+                  <textarea
+                    id="composerInput"
+                    class="composer-input"
+                    rows="1"
+                    placeholder="Ask anything or query your PDFs…"
+                    aria-label="Message input"
+                  ></textarea>
+                  <button type="button" class="composer-btn" id="btnVoice" title="Voice input" aria-label="Voice input">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                  </button>
+                  <button type="button" class="composer-btn send" id="btnSend" title="Send message" aria-label="Send message">
+                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
 
-            <input
-                id="userInput"
-                type="text"
-                placeholder="Ask JARVIS something..."
-            >
+        <!-- VIEW: Knowledge Vault -->
+        <section class="view" id="view-vault" aria-label="Knowledge Vault">
+          <div class="view-scroll">
+            <div class="view-inner">
+              <div class="section-header">
+                <div>
+                  <h2>Knowledge Vault</h2>
+                  <p class="section-subtitle">Upload PDFs or text files for 100% offline, private search and RAG citations. Notes &amp; Memory sync automatically.</p>
+                </div>
+                <button type="button" class="btn btn-sm" id="btnExportVault">Export Vault (.md)</button>
+              </div>
 
-            <button onclick="sendMessage()">SEND</button>
+              <div class="stats-row" id="vaultStatsRow">
+                <div class="stat-card"><div class="stat-value" id="statPdfs">0</div><div class="stat-label">Documents</div></div>
+                <div class="stat-card"><div class="stat-value" id="statChunks">0</div><div class="stat-label">Indexed chunks</div></div>
+                <div class="stat-card"><div class="stat-value" id="statNotesSynced">0</div><div class="stat-label">Notes &amp; memory</div></div>
+                <div class="stat-card"><div class="stat-value" id="statVaultSize">0 B</div><div class="stat-label">Local storage</div></div>
+              </div>
 
-            <button class="mic" onclick="startVoice()">🎤</button>
+              <div class="panel">
+                <div class="dropzone" id="vaultDropzone" role="button" tabindex="0" aria-label="Upload PDF or text document">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#22D3EE" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  <div class="dropzone-title">Drop a PDF, TXT, or Markdown file here</div>
+                  <div class="dropzone-sub">Processed locally in a Web Worker · Saved in IndexedDB · Max 35 MB</div>
+                  <input type="file" id="vaultFileInput" accept=".pdf,.txt,.md,.csv,.json,application/pdf,text/plain,text/markdown" hidden multiple>
+                </div>
+                <div id="vaultProgressArea"></div>
+              </div>
 
-        </div>
+              <div class="panel">
+                <div class="panel-title">Instant Offline Vault Search</div>
+                <div class="form-row" style="margin-top:8px;">
+                  <input type="text" id="vaultSearchInput" class="input" style="flex:1;min-width:180px;" placeholder="Search across uploaded PDFs, notes, and memory…">
+                  <button type="button" class="btn btn-primary" id="btnVaultSearch">Search</button>
+                </div>
+                <div id="vaultSearchResults"></div>
+              </div>
 
-    </section>
+              <div style="margin-top:20px;">
+                <h3 style="font-size:15px;margin-bottom:10px;color:var(--muted);">Uploaded Documents</h3>
+                <div class="item-list" id="vaultDocsList"></div>
+              </div>
+            </div>
+          </div>
+        </section>
 
-    <section class="info">
+        <!-- VIEW: Notes & Tasks -->
+        <section class="view" id="view-notes" aria-label="Notes and Tasks">
+          <div class="view-scroll">
+            <div class="view-inner">
+              <div class="section-header">
+                <div>
+                  <h2>Notes &amp; Tasks</h2>
+                  <p class="section-subtitle">Saved locally in your browser and automatically indexed into Knowledge Vault for instant recall.</p>
+                </div>
+              </div>
 
-        <h3 style="color:#00d9ff">SYSTEM INFORMATION</h3>
+              <div class="split-grid">
+                <div>
+                  <div class="panel">
+                    <div class="panel-title">New Note</div>
+                    <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px;">
+                      <div class="form-row">
+                        <input type="text" id="noteTitleInput" class="input" style="flex:1;min-width:150px;" placeholder="Note title (optional)">
+                        <input type="text" id="noteTagInput" class="input" style="width:130px;" placeholder="Tag" value="General">
+                      </div>
+                      <textarea id="noteContentInput" class="textarea" placeholder="Write a note, meeting summary, or reference snippet…"></textarea>
+                      <button type="button" class="btn btn-primary" id="btnSaveNote" style="align-self:flex-start;">Save Note</button>
+                    </div>
+                  </div>
+                  <div class="item-list" id="notesList" style="margin-top:14px;"></div>
+                </div>
 
-        <p>Interface: Active</p>
-        <p>Voice recognition: Browser dependent</p>
-        <p>Speech output: Browser supported</p>
-        <p>AI backend: Not connected yet</p>
+                <div>
+                  <div class="panel">
+                    <div class="panel-title">Tasks &amp; Reminders</div>
+                    <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px;">
+                      <input type="text" id="taskTextInput" class="input" placeholder="What needs to get done?">
+                      <div class="form-row">
+                        <input type="date" id="taskDueInput" class="input" style="flex:1;">
+                        <button type="button" class="btn btn-primary" id="btnAddTask">Add Task</button>
+                      </div>
+                    </div>
+                    <div class="item-list" id="tasksList" style="margin-top:14px;"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
 
-    </section>
+        <!-- VIEW: Course Studio -->
+        <section class="view" id="view-courses" aria-label="Course Studio">
+          <div class="view-scroll">
+            <div class="view-inner">
+              <div class="section-header">
+                <div>
+                  <h2>Course Studio</h2>
+                  <p class="section-subtitle">Generate structured 6-module learning roadmaps completely offline and export them as Markdown.</p>
+                </div>
+              </div>
 
-</div>
+              <div class="panel">
+                <div class="panel-title">Create Offline Study Roadmap</div>
+                <div class="form-row" style="margin-top:10px;">
+                  <input type="text" id="courseTopicInput" class="input" style="flex:1;min-width:200px;" placeholder="e.g. Python Automation, Robotics, Machine Learning, Physics…">
+                  <button type="button" class="btn btn-primary" id="btnGenerateCourse">Generate Course</button>
+                </div>
+              </div>
 
-<footer>
-    J.A.R.V.I.S. 3.0 | PERSONAL AI ASSISTANT
-</footer>
+              <div id="coursesList" style="margin-top:18px;"></div>
+            </div>
+          </div>
+        </section>
 
-<script>
+        <!-- VIEW: Memory Bank -->
+        <section class="view" id="view-memory" aria-label="Memory Bank">
+          <div class="view-scroll">
+            <div class="view-inner">
+              <div class="section-header">
+                <div>
+                  <h2>Memory Bank</h2>
+                  <p class="section-subtitle">Persistent facts and preferences stored strictly on your device and searchable inside Command.</p>
+                </div>
+              </div>
 
-const messages = document.getElementById("messages");
-const input = document.getElementById("userInput");
+              <div class="panel">
+                <div class="panel-title">Store Memory</div>
+                <div class="form-grid" style="margin-top:10px;">
+                  <div class="field">
+                    <label class="field-label" for="memKeyInput">Key / Label</label>
+                    <input type="text" id="memKeyInput" class="input" placeholder="e.g. Preferred language">
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="memCategoryInput">Category</label>
+                    <select id="memCategoryInput" class="select">
+                      <option value="Preference">Preference</option>
+                      <option value="Personal">Personal</option>
+                      <option value="Project">Project</option>
+                      <option value="Reference">Reference</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field" style="margin-top:12px;">
+                  <label class="field-label" for="memValueInput">Value</label>
+                  <input type="text" id="memValueInput" class="input" placeholder="e.g. Python for backend scripts and concise bullet explanations">
+                </div>
+                <button type="button" class="btn btn-primary" id="btnSaveMemory" style="margin-top:12px;">Save Memory</button>
+              </div>
 
-function updateClock() {
-    document.getElementById("clock").textContent =
-        new Date().toLocaleString();
-}
+              <div class="item-list" id="memoriesList" style="margin-top:16px;"></div>
+            </div>
+          </div>
+        </section>
 
-setInterval(updateClock, 1000);
-updateClock();
+        <!-- VIEW: Parameters & Ollama Connection Wizard -->
+        <section class="view" id="view-parameters" aria-label="Parameters and Ollama Connection Wizard">
+          <div class="view-scroll">
+            <div class="view-inner">
+              <div class="section-header">
+                <div>
+                  <h2>Parameters &amp; Local Ollama</h2>
+                  <p class="section-subtitle">Connect directly to your computer's Ollama server for zero-quota AI, or tune offline RAG and routing priority.</p>
+                </div>
+                <button type="button" class="btn btn-sm" id="btnResetParams">Reset Defaults</button>
+              </div>
 
-function addMessage(text, type) {
-    const div = document.createElement("div");
-    div.className = "message " + type;
-    div.textContent = text;
-    messages.appendChild(div);
-    messages.scrollTop = messages.scrollHeight;
-}
+              <div class="panel">
+                <div class="panel-title">Ollama Connection Wizard</div>
+                <div class="form-grid" style="margin-top:12px;">
+                  <div class="field">
+                    <label class="field-label" for="paramOllamaUrl">Ollama Endpoint URL</label>
+                    <input type="url" id="paramOllamaUrl" class="input mono" placeholder="http://localhost:11434">
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="paramOllamaModel">Model</label>
+                    <div class="form-row" style="flex-wrap:nowrap;">
+                      <select id="paramOllamaModelSelect" class="select mono" style="flex:1;"></select>
+                      <input type="text" id="paramOllamaModelCustom" class="input mono" style="width:140px;" placeholder="Custom tag">
+                    </div>
+                  </div>
+                </div>
 
-function speak(text) {
-    if (!("speechSynthesis" in window)) return;
+                <div class="form-row" style="margin-top:12px;">
+                  <button type="button" class="btn btn-primary" id="btnTestOllama">Test &amp; Fetch Models</button>
+                  <button type="button" class="btn" id="btnSaveParams">Save Settings</button>
+                  <span class="meta-line" id="ollamaTestMeta"></span>
+                </div>
 
-    speechSynthesis.cancel();
+                <div id="ollamaTestResult" style="margin-top:12px;"></div>
 
-    const speech = new SpeechSynthesisUtterance(text);
-    speech.lang = "en-IN";
-    speech.rate = 1;
+                <div class="wizard-steps">
+                  <div class="wizard-step">
+                    <strong>1. Same Computer (Desktop Browser)</strong>
+                    Start Ollama with CORS allowed for this site, then use <code>http://localhost:11434</code>.
+                    <br><code>$env:OLLAMA_ORIGINS="*"; ollama serve</code>
+                  </div>
+                  <div class="wizard-step">
+                    <strong>2. Phone on Home Wi-Fi via Secure Tunnel (Recommended)</strong>
+                    Because HTTPS pages block direct <code>http://192.168.x.x</code> calls, expose Ollama over HTTPS using Tailscale or Cloudflare Quick Tunnel and paste the <code>https://</code> URL above.
+                    <br><code>tailscale serve 11434</code>
+                    <br><code>cloudflared tunnel --url http://localhost:11434</code>
+                  </div>
+                  <div class="wizard-step">
+                    <strong>3. Away From PC (Mobile-Only Offline)</strong>
+                    Switch Routing Priority below to <strong>Offline Only</strong>. PDF search, notes, timers, math, unit conversions, and Course Studio stay 100% available.
+                  </div>
+                </div>
+              </div>
 
-    speechSynthesis.speak(speech);
-}
+              <div class="panel">
+                <div class="panel-title">Routing, Generation &amp; Voice</div>
+                <div class="form-grid" style="margin-top:12px;">
+                  <div class="field">
+                    <label class="field-label" for="paramRouting">Routing Priority</label>
+                    <select id="paramRouting" class="select">
+                      <option value="ollama-first">Ollama First → Cloud → Offline Vault</option>
+                      <option value="cloud-first">Cloud Proxy First → Ollama → Offline Vault</option>
+                      <option value="offline-only">Offline Only (Zero network calls)</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="paramCloudProxy">Cloud Proxy URL (Optional)</label>
+                    <input type="url" id="paramCloudProxy" class="input mono" placeholder="e.g. /api/chat (local Flask server)">
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="paramTemp">Temperature (<span id="tempVal" class="mono">0.7</span>)</label>
+                    <input type="range" id="paramTemp" min="0" max="1.5" step="0.05" value="0.7">
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="paramCtx">Context Window (num_ctx)</label>
+                    <select id="paramCtx" class="select mono">
+                      <option value="2048">2048 tokens (Low RAM)</option>
+                      <option value="4096">4096 tokens (Balanced)</option>
+                      <option value="8192">8192 tokens (Long docs)</option>
+                      <option value="16384">16384 tokens (High RAM)</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="paramTimeout">Request Timeout (ms)</label>
+                    <input type="number" id="paramTimeout" class="input mono" min="5000" max="180000" step="5000">
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="paramTopK">RAG Passages (Top-K)</label>
+                    <input type="number" id="paramTopK" class="input mono" min="1" max="10" step="1">
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="paramVoiceLang">Voice Language</label>
+                    <select id="paramVoiceLang" class="select">
+                      <option value="en-IN">English (India)</option>
+                      <option value="en-US">English (US)</option>
+                      <option value="en-GB">English (UK)</option>
+                      <option value="hi-IN">Hindi (India)</option>
+                    </select>
+                  </div>
+                  <div class="field" style="justify-content:center;gap:10px;">
+                    <label class="toggle-label">
+                      <input type="checkbox" id="paramVaultDefault">
+                      <span>Include Vault &amp; Notes by default</span>
+                    </label>
+                    <label class="toggle-label">
+                      <input type="checkbox" id="paramAutoSpeak">
+                      <span>Auto-speak assistant replies</span>
+                    </label>
+                  </div>
+                </div>
 
-async function sendMessage() {
+                <div class="field" style="margin-top:14px;">
+                  <label class="field-label" for="paramSystemPrompt">System Prompt</label>
+                  <textarea id="paramSystemPrompt" class="textarea" rows="3"></textarea>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
 
-    const text = input.value.trim();
+      <!-- Mobile Bottom Thumb-Zone Tab Bar (< 768px) -->
+      <nav class="mobile-nav" aria-label="Mobile navigation">
+        <button type="button" class="mobile-nav-item active" data-view="command">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Command</span>
+        </button>
+        <button type="button" class="mobile-nav-item" data-view="vault">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Vault</span>
+        </button>
+        <button type="button" class="mobile-nav-item" data-view="notes">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span>Notes</span>
+        </button>
+        <button type="button" class="mobile-nav-item" data-view="courses">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+          <span>Courses</span>
+        </button>
+        <button type="button" class="mobile-nav-item" id="btnMobileMore">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/></svg>
+          <span>More</span>
+        </button>
+      </nav>
+    </div>
+  </div>
 
-    if (!text) return;
+  <!-- Shared Modal / Mobile Sheet -->
+  <div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle">Modal</h3>
+        <button type="button" class="icon-btn" id="btnCloseModal" aria-label="Close dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
 
-    addMessage("YOU: " + text, "user");
-    input.value = "";
+  <!-- Toast Stack -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
-    // Connect your cloud AI backend here.
-    const API_URL = "";
-
-    if (!API_URL) {
-        const reply =
-            "Boss, my website is working, but my AI backend is not connected yet.";
-
-        addMessage("JARVIS: " + reply, "jarvis");
-        speak(reply);
-        return;
-    }
-
-    try {
-
-        const response = await fetch(API_URL, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                message: text
-            })
-        });
-
-        if (!response.ok) {
-            throw new Error("Server error: " + response.status);
-        }
-
-        const data = await response.json();
-
-        const reply = data.reply || data.response ||
-                      "I received an empty response.";
-
-        addMessage("JARVIS: " + reply, "jarvis");
-        speak(reply);
-
-    } catch (error) {
-
-        const reply =
-            "Sorry Boss, I cannot connect to the AI server.";
-
-        addMessage("JARVIS: " + reply, "jarvis");
-        console.error(error);
-
-    }
-}
-
-input.addEventListener("keydown", function(event) {
-    if (event.key === "Enter") sendMessage();
-});
-
-function startVoice() {
-
-    const SpeechRecognition =
-        window.SpeechRecognition ||
-        window.webkitSpeechRecognition;
-
-    if (!SpeechRecognition) {
-        alert("Voice recognition is not supported by this browser.");
-        return;
-    }
-
-    const recognition = new SpeechRecognition();
-
-    recognition.lang = "en-IN";
-    recognition.interimResults = false;
-
-    recognition.onstart = function() {
-        document.getElementById("status").textContent =
-            "● LISTENING";
-    };
-
-    recognition.onresult = function(event) {
-        input.value =
-            event.results[0][0].transcript;
-        sendMessage();
-    };
-
-    recognition.onerror = function() {
-        document.getElementById("status").textContent =
-            "● ONLINE UI";
-    };
-
-    recognition.onend = function() {
-        document.getElementById("status").textContent =
-            "● ONLINE UI";
-    };
-
-    recognition.start();
-}
-
-</script>
-
+  <script src="./vendor/pdfjs/pdf.min.js" defer></script>
+  <script type="module" src="./js/app.js"></script>
 </body>
 </html>
