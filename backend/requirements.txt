@@ -1,7 +1,5 @@
-SpeechRecognition
-PyAudio
-gTTS
-pygame
-psutil
-wikipedia
-google-generativeai
+
+Flask
+flask-cors
+gunicorn
+google-genai
