@@ -1,15 +1,16 @@
 /**
- * J.A.R.V.I.S. 3.0 — Multi-Layer Intelligence Router (Zero Dead-End Guarantee)
+ * J.A.R.V.I.S. 3.0 — Independent Offline Intelligence Router (Zero Cloud Keys)
  *
- * Tier 1: Local Ollama (streaming, zero quota)
- * Tier 2: Cloud Multi-Provider Failover Proxy (if configured)
- * Tier 3: Local Offline RAG Excerpt Search (cited PDF + Notes + Memory passages)
- * Tier 4: Local Offline Tool Engine (math, units, timers, notes, courses)
+ * Dual independent offline brains:
+ *   Mode A: Local Ollama Server (http://localhost:11434 or HTTPS tunnel)
+ *   Mode B: In-Browser WebGPU / WASM Model (SmolLM2 via Transformers.js)
+ *
+ * Plus instant built-in local tools and Offline Knowledge Vault RAG excerpts.
  */
-import { normalizeUrl } from './config.js';
 import { knowledgeDB } from './knowledge-db.js';
 import { offlineFallbackReply, tryLocalTool } from './offline-engine.js';
 import { detectMixedContent, streamOllamaChat } from './ollama.js';
+import { WEBGPU_MODELS, webgpuLLM } from './webgpu-llm.js';
 
 function formatRagContext(passages) {
   if (!passages || passages.length === 0) return '';
@@ -36,37 +37,11 @@ function toCitations(passages) {
   }));
 }
 
-async function callCloudProxy({ proxyUrl, messages, systemPrompt, model, temperature, signal }) {
-  const endpoint = normalizeUrl(proxyUrl);
-  if (!endpoint) throw new Error('Cloud proxy not configured.');
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      messages,
-      systemPrompt,
-      model,
-      temperature: Number(temperature),
-    }),
-    signal,
-  });
-  if (!res.ok) {
-    throw new Error(`Cloud proxy returned HTTP ${res.status}`);
-  }
-  const data = await res.json();
-  const reply = data.reply || data.response || data.content || '';
-  if (!reply) throw new Error('Cloud proxy returned an empty reply.');
-  return {
-    text: reply,
-    model: data.model || data.provider || 'Cloud Failover',
-  };
-}
-
-function buildOfflineRagReply(query, citations) {
+function buildOfflineRagReply(citations) {
   const header =
     citations.length === 1
-      ? 'No LLM is connected right now, so I searched your **Knowledge Vault** offline and found **1 matching passage**:'
-      : `No LLM is connected right now, so I searched your **Knowledge Vault** offline and found **${citations.length} matching passages**:`;
+      ? 'No AI engine is ready right now, so I searched your **Knowledge Vault** offline and found **1 matching passage**:'
+      : `No AI engine is ready right now, so I searched your **Knowledge Vault** offline and found **${citations.length} matching passages**:`;
 
   const items = citations.map((c) => {
     const loc = c.pageNumber ? `${c.sourceLabel} · p. ${c.pageNumber}` : c.sourceLabel;
@@ -126,38 +101,77 @@ export async function routePrompt({
     .slice(-12)
     .map((m) => ({ role: m.role, content: m.content }));
 
-  // Build ordered inference attempts according to routingPriority
-  const attempts = [];
-  if (params.routingPriority === 'ollama-first') {
-    attempts.push('ollama');
-    if (params.cloudProxyUrl) attempts.push('cloud');
-  } else if (params.routingPriority === 'cloud-first') {
-    if (params.cloudProxyUrl) attempts.push('cloud');
-    attempts.push('ollama');
-  }
-  // 'offline-only' intentionally skips remote LLM calls
-
   const failureNotes = [];
+  const selectedEngine = params.aiEngine === 'webgpu' ? 'webgpu' : 'ollama';
 
-  for (const target of attempts) {
-    if (signal?.aborted) {
-      return {
-        text: 'Generation cancelled.',
-        tier: 'cancelled',
-        tierLabel: 'Cancelled',
-        model: null,
-        citations,
-        metrics: null,
-      };
-    }
-
-    if (target === 'ollama') {
-      if (detectMixedContent(params.ollamaUrl)) {
-        failureNotes.push('Ollama blocked by browser Mixed-Content rule (use HTTPS tunnel on phone).');
-        continue;
-      }
+  // ---- Mode B: In-Browser WebGPU / WASM AI (SmolLM2) -------------------
+  if (selectedEngine === 'webgpu') {
+    const spec =
+      WEBGPU_MODELS.find((m) => m.id === params.webgpuModel) || WEBGPU_MODELS[0];
+    if (webgpuLLM.isReady()) {
       try {
-        if (onStreamStart) onStreamStart({ tier: 'ollama', tierLabel: 'Local Ollama', model: params.ollamaModel, citations });
+        const deviceLabel = (webgpuLLM.device || 'cpu').toUpperCase();
+        if (onStreamStart) {
+          onStreamStart({
+            tier: 'webgpu',
+            tierLabel: `Browser AI (${deviceLabel})`,
+            model: spec.label,
+            citations,
+          });
+        }
+        const result = await webgpuLLM.generate({
+          messages: chatHistory.slice(-6), // keep context crisp for small local model
+          systemPrompt: fullSystemPrompt,
+          temperature: params.temperature,
+          maxNewTokens: 320,
+          signal,
+          onToken,
+        });
+        if (onMetrics && result.metrics) onMetrics(result.metrics);
+        return {
+          text: result.text || '*(Empty response from Browser AI)*',
+          tier: 'webgpu',
+          tierLabel: `Browser AI (${deviceLabel})`,
+          model: spec.label,
+          citations,
+          metrics: result.metrics,
+        };
+      } catch (err) {
+        if (signal?.aborted) {
+          return {
+            text: '*(Generation stopped)*',
+            tier: 'webgpu',
+            tierLabel: 'Browser AI (Stopped)',
+            model: spec.label,
+            citations,
+            metrics: null,
+          };
+        }
+        failureNotes.push(`Browser AI error (${err.message})`);
+      }
+    } else if (webgpuLLM.status === 'loading') {
+      failureNotes.push('Browser AI model is still downloading — try again once it reaches Ready.');
+    } else {
+      failureNotes.push('Browser AI model not downloaded yet — click Download Model in the composer bar or Parameters.');
+    }
+  }
+
+  // ---- Mode A: Local Ollama Server -------------------------------------
+  if (selectedEngine === 'ollama') {
+    if (detectMixedContent(params.ollamaUrl)) {
+      failureNotes.push(
+        'Ollama blocked by HTTPS Mixed-Content rule. Use a secure HTTPS tunnel or switch to Browser AI.'
+      );
+    } else {
+      try {
+        if (onStreamStart) {
+          onStreamStart({
+            tier: 'ollama',
+            tierLabel: 'Local Ollama',
+            model: params.ollamaModel,
+            citations,
+          });
+        }
         const result = await streamOllamaChat({
           url: params.ollamaUrl,
           model: params.ollamaModel,
@@ -192,35 +206,47 @@ export async function routePrompt({
         failureNotes.push(`Ollama unreachable (${err.message})`);
       }
     }
+  }
 
-    if (target === 'cloud' && params.cloudProxyUrl) {
-      try {
-        const result = await callCloudProxy({
-          proxyUrl: params.cloudProxyUrl,
-          messages: chatHistory,
-          systemPrompt: fullSystemPrompt,
-          model: params.ollamaModel,
-          temperature: params.temperature,
-          signal,
-        });
-        return {
-          text: result.text,
-          tier: 'cloud',
-          tierLabel: 'Cloud Failover',
-          model: result.model,
+  // Secondary fallback: if Ollama was unreachable but Browser AI is already loaded, use it!
+  if (selectedEngine === 'ollama' && webgpuLLM.isReady()) {
+    const spec =
+      WEBGPU_MODELS.find((m) => m.id === webgpuLLM.loadedModelId) || WEBGPU_MODELS[0];
+    try {
+      const deviceLabel = (webgpuLLM.device || 'cpu').toUpperCase();
+      if (onStreamStart) {
+        onStreamStart({
+          tier: 'webgpu',
+          tierLabel: `Browser AI (${deviceLabel})`,
+          model: spec.label,
           citations,
-          metrics: null,
-        };
-      } catch (err) {
-        failureNotes.push(`Cloud proxy unavailable (${err.message})`);
+        });
       }
+      const result = await webgpuLLM.generate({
+        messages: chatHistory.slice(-6),
+        systemPrompt: fullSystemPrompt,
+        temperature: params.temperature,
+        maxNewTokens: 320,
+        signal,
+        onToken,
+      });
+      return {
+        text: result.text || '*(Empty response from Browser AI)*',
+        tier: 'webgpu',
+        tierLabel: `Browser AI (${deviceLabel})`,
+        model: spec.label,
+        citations,
+        metrics: result.metrics,
+      };
+    } catch {
+      // fall through to offline RAG / fallback
     }
   }
 
   // Tier 3: Offline RAG Excerpt Search (never dead-end when documents match!)
   if (citations.length > 0) {
     return {
-      text: buildOfflineRagReply(userText, citations),
+      text: buildOfflineRagReply(citations),
       tier: 'offline-rag',
       tierLabel: 'Offline Vault Search',
       model: 'Local Hybrid RAG',
@@ -230,12 +256,12 @@ export async function routePrompt({
     };
   }
 
-  // Tier 4: Calm Offline Guidance
+  // Tier 4: Calm independent offline guidance
   return {
-    text: offlineFallbackReply(userText),
+    text: offlineFallbackReply(userText, selectedEngine),
     tier: 'offline-tool',
-    tierLabel: 'Local Offline Mode',
-    model: 'No LLM Connected',
+    tierLabel: 'Offline Mode',
+    model: 'No Engine Active',
     citations: [],
     metrics: null,
     notice: failureNotes.join(' · ') || null,

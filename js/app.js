@@ -20,6 +20,7 @@ import { generateOfflineCourse } from './offline-engine.js';
 import { detectMixedContent, testOllamaConnection } from './ollama.js';
 import { routePrompt } from './router.js';
 import { store } from './store.js';
+import { WEBGPU_MODELS, webgpuLLM } from './webgpu-llm.js';
 import {
   createVoiceRecognizer,
   isVoiceInputSupported,
@@ -28,12 +29,12 @@ import {
 } from './voice.js';
 
 const VIEW_META = {
-  command: { title: 'Command', meta: 'Local Ollama + Vault RAG · Zero quota' },
+  command: { title: 'Command', meta: 'Independent Offline AI · Ollama or Browser WebGPU' },
   vault: { title: 'Knowledge Vault', meta: 'IndexedDB offline PDF & notes vector store' },
   notes: { title: 'Notes & Tasks', meta: 'Auto-synced with Knowledge Vault' },
   courses: { title: 'Course Studio', meta: 'Offline 6-module roadmap generator' },
   memory: { title: 'Memory Bank', meta: 'Local-only persistent preferences & facts' },
-  parameters: { title: 'Parameters', meta: 'Ollama Connection Wizard & routing ladder' },
+  parameters: { title: 'AI Engines & Settings', meta: 'Zero API keys · Ollama + Browser WebGPU' },
 };
 
 const QUICK_PROMPTS = [
@@ -125,7 +126,105 @@ function switchView(viewName) {
   if (viewName === 'parameters') renderParametersForm();
 }
 
-// ---- Status Indicators -------------------------------------------------
+// ---- Status Indicators & Engine Switcher -------------------------------
+function setActiveEngine(engine) {
+  const next = engine === 'webgpu' ? 'webgpu' : 'ollama';
+  store.updateParameters({ aiEngine: next });
+  document.querySelectorAll('[data-engine]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.engine === next);
+  });
+  document.querySelectorAll('[data-select-engine]').forEach((card) => {
+    card.classList.toggle('active', card.dataset.selectEngine === next);
+  });
+  updateWebGPUBanner();
+  updateStatusIndicators();
+}
+
+function updateWebGPUBanner(state = null) {
+  const banner = $('webgpuBanner');
+  if (!banner) return;
+  const isWebGPUSelected = store.parameters.aiEngine === 'webgpu';
+  const status = state?.status || webgpuLLM.status;
+  const detail = state?.detail;
+  const progress = state?.progress;
+
+  // Sync top/composer switcher buttons
+  document.querySelectorAll('[data-engine]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.engine === store.parameters.aiEngine);
+  });
+  document.querySelectorAll('[data-select-engine]').forEach((card) => {
+    card.classList.toggle('active', card.dataset.selectEngine === store.parameters.aiEngine);
+  });
+
+  // Update Parameters view hardware badge & buttons
+  const hwBadge = $('webgpuHwBadge');
+  if (hwBadge) {
+    hwBadge.textContent = webgpuLLM.hasWebGPU
+      ? 'WebGPU supported (GPU accelerated)'
+      : 'WebGPU unavailable · WASM CPU fallback';
+  }
+  const btnLoad = $('btnLoadWebGPU');
+  const btnUnload = $('btnUnloadWebGPU');
+  if (btnLoad) {
+    btnLoad.disabled = status === 'loading';
+    btnLoad.textContent = status === 'ready' ? 'Reload Model' : status === 'loading' ? 'Loading…' : 'Download & Load';
+  }
+  if (btnUnload) {
+    btnUnload.disabled = status !== 'ready';
+  }
+
+  // Parameters progress bar
+  const paramProg = $('webgpuParamProgress');
+  if (paramProg) {
+    if (status === 'loading') {
+      paramProg.hidden = false;
+      if (progress?.percent !== null && progress?.percent !== undefined) {
+        $('webgpuParamFill').style.width = `${progress.percent}%`;
+        $('webgpuParamPercent').textContent = `${progress.percent}%`;
+      }
+      $('webgpuParamDetail').textContent =
+        detail || (progress?.file ? `Downloading ${progress.file}` : 'Loading model weights…');
+    } else {
+      paramProg.hidden = true;
+    }
+  }
+
+  // Command composer banner: show only when Browser AI is selected and not ready yet
+  if (!isWebGPUSelected || status === 'ready') {
+    banner.hidden = true;
+    return;
+  }
+  banner.hidden = false;
+  const quickBtn = $('btnQuickLoadWebGPU');
+  const barWrap = $('webgpuBannerProgressWrap');
+  const barFill = $('webgpuBannerProgress');
+  const barText = $('webgpuBannerText');
+
+  if (status === 'loading') {
+    quickBtn.disabled = true;
+    quickBtn.textContent = 'Loading…';
+    barWrap.hidden = false;
+    if (progress?.percent !== null && progress?.percent !== undefined) {
+      barFill.style.width = `${progress.percent}%`;
+      barText.textContent = detail || `Downloading Browser AI… ${progress.percent}%`;
+    } else {
+      barText.textContent = detail || 'Downloading Browser AI model weights…';
+    }
+  } else if (status === 'error') {
+    quickBtn.disabled = false;
+    quickBtn.textContent = 'Retry';
+    barWrap.hidden = true;
+    barText.textContent = `Browser AI error: ${webgpuLLM.lastError || 'failed to load model'}`;
+  } else {
+    const spec =
+      WEBGPU_MODELS.find((m) => m.id === store.parameters.webgpuModel) || WEBGPU_MODELS[0];
+    quickBtn.disabled = false;
+    quickBtn.textContent = `Load (${spec.sizeLabel})`;
+    barWrap.hidden = true;
+    barText.textContent = `${spec.label} — runs 100% offline inside this tab after one-time download.`;
+  }
+}
+
 function updateStatusIndicators() {
   const params = store.parameters;
   const online = navigator.onLine;
@@ -135,36 +234,54 @@ function updateStatusIndicators() {
   const cText = $('composerStatusText');
   const railModel = $('railModelText');
 
-  railModel.textContent = `${params.routingPriority} · ${params.ollamaModel || 'no model'}`;
-
   let stateClass = '';
   let label = 'Local Offline Engine';
 
-  if (params.routingPriority === 'offline-only') {
-    stateClass = '';
-    label = 'Offline Only · Vault Ready';
-  } else if (store.lastOllamaStatus?.ok) {
-    stateClass = 'ready';
-    label = `Ollama Connected · ${params.ollamaModel}`;
-  } else if (!online) {
-    stateClass = '';
-    label = 'Offline · Vault & Tools Active';
-  } else if (detectMixedContent(params.ollamaUrl)) {
-    stateClass = '';
-    label = 'HTTPS Tunnel Needed · Local Fallback';
-  } else if (store.lastOllamaStatus && !store.lastOllamaStatus.ok) {
-    stateClass = '';
-    label = 'Ollama Offline · Local Fallback';
+  if (params.aiEngine === 'webgpu') {
+    const spec =
+      WEBGPU_MODELS.find((m) => m.id === params.webgpuModel) || WEBGPU_MODELS[0];
+    railModel.textContent = `browser-ai · ${spec.label}`;
+    if (webgpuLLM.isReady()) {
+      stateClass = 'ready';
+      label = `Browser AI Ready · ${(webgpuLLM.device || 'cpu').toUpperCase()}`;
+    } else if (webgpuLLM.status === 'loading') {
+      stateClass = 'cyan';
+      label = 'Downloading Browser AI…';
+    } else if (webgpuLLM.status === 'error') {
+      stateClass = 'error';
+      label = 'Browser AI Error · Check Settings';
+    } else {
+      stateClass = '';
+      label = 'Browser AI · Not Loaded Yet';
+    }
   } else {
-    stateClass = 'cyan';
-    label = 'Ready · Local Fallback Active';
+    railModel.textContent = `ollama · ${params.ollamaModel || 'no model'}`;
+    if (store.lastOllamaStatus?.ok) {
+      stateClass = 'ready';
+      label = `Ollama Connected · ${params.ollamaModel}`;
+    } else if (!online) {
+      stateClass = '';
+      label = 'Offline · Vault & Tools Active';
+    } else if (detectMixedContent(params.ollamaUrl)) {
+      stateClass = '';
+      label = 'HTTPS Tunnel Needed · Try Browser AI';
+    } else if (store.lastOllamaStatus && !store.lastOllamaStatus.ok) {
+      stateClass = '';
+      label = 'Ollama Offline · Try Browser AI';
+    } else {
+      stateClass = 'cyan';
+      label = 'Ollama Mode · Local Fallback';
+    }
   }
 
   dot.className = `status-dot ${stateClass}`;
   text.textContent = label;
   cDot.className = `status-dot ${stateClass}`;
   cText.textContent = label;
-  $('composerStatus').classList.toggle('warning', !store.lastOllamaStatus?.ok && params.routingPriority !== 'offline-only');
+  const isWarn =
+    (params.aiEngine === 'ollama' && !store.lastOllamaStatus?.ok) ||
+    (params.aiEngine === 'webgpu' && !webgpuLLM.isReady() && webgpuLLM.status !== 'loading');
+  $('composerStatus').classList.toggle('warning', isWarn);
 }
 
 function updateNavCounts() {
@@ -949,13 +1066,22 @@ function populateModelSelect(selectedModel) {
   if (selectedModel) select.value = selectedModel;
 }
 
+function populateWebGPUModels(selectedId) {
+  const select = $('paramWebgpuModel');
+  if (!select) return;
+  select.innerHTML = WEBGPU_MODELS.map(
+    (m) =>
+      `<option value="${escapeHtml(m.id)}">${escapeHtml(m.label)} · ${escapeHtml(m.sizeLabel)} — ${escapeHtml(m.note)}</option>`
+  ).join('');
+  if (selectedId) select.value = selectedId;
+}
+
 function renderParametersForm() {
   const p = store.parameters;
   $('paramOllamaUrl').value = p.ollamaUrl || '';
   populateModelSelect(p.ollamaModel);
+  populateWebGPUModels(p.webgpuModel);
   $('paramOllamaModelCustom').value = '';
-  $('paramRouting').value = p.routingPriority;
-  $('paramCloudProxy').value = p.cloudProxyUrl || '';
   $('paramTemp').value = p.temperature;
   $('tempVal').textContent = String(p.temperature);
   $('paramCtx').value = String(p.numCtx);
@@ -965,6 +1091,7 @@ function renderParametersForm() {
   $('paramVaultDefault').checked = Boolean(p.useKnowledgeVaultByDefault);
   $('paramAutoSpeak').checked = Boolean(p.autoSpeak);
   $('paramSystemPrompt').value = p.systemPrompt || '';
+  updateWebGPUBanner();
 }
 
 function saveParametersFromForm() {
@@ -973,8 +1100,7 @@ function saveParametersFromForm() {
   store.updateParameters({
     ollamaUrl: $('paramOllamaUrl').value.trim(),
     ollamaModel: model,
-    routingPriority: $('paramRouting').value,
-    cloudProxyUrl: $('paramCloudProxy').value.trim(),
+    webgpuModel: $('paramWebgpuModel').value || WEBGPU_MODELS[0].id,
     temperature: Number($('paramTemp').value),
     numCtx: Number($('paramCtx').value),
     ollamaTimeoutMs: Math.max(5000, Number($('paramTimeout').value) || 45000),
@@ -987,8 +1113,9 @@ function saveParametersFromForm() {
   $('toggleVaultRag').checked = store.parameters.useKnowledgeVaultByDefault;
   populateModelSelect(model);
   $('paramOllamaModelCustom').value = '';
+  updateWebGPUBanner();
   updateStatusIndicators();
-  showToast('Parameters saved', 'success');
+  showToast('Settings saved', 'success');
 }
 
 async function handleTestOllama() {
@@ -1244,7 +1371,42 @@ function wireEvents() {
     showToast('Memory saved & indexed', 'success');
   });
 
-  // Parameters
+  // Parameters & Engine Switchers
+  document.querySelectorAll('[data-engine]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setActiveEngine(btn.dataset.engine);
+      showToast(
+        btn.dataset.engine === 'webgpu'
+          ? 'Switched to In-Browser AI (SmolLM2)'
+          : 'Switched to Local Ollama'
+      );
+    });
+  });
+  document.querySelectorAll('[data-select-engine]').forEach((card) => {
+    card.addEventListener('click', () => setActiveEngine(card.dataset.selectEngine));
+  });
+  $('btnQuickLoadWebGPU')?.addEventListener('click', () => {
+    webgpuLLM.loadModel(store.parameters.webgpuModel);
+  });
+  $('btnLoadWebGPU')?.addEventListener('click', () => {
+    const modelId = $('paramWebgpuModel').value || WEBGPU_MODELS[0].id;
+    store.updateParameters({ webgpuModel: modelId });
+    webgpuLLM.loadModel(modelId);
+  });
+  $('btnUnloadWebGPU')?.addEventListener('click', () => {
+    webgpuLLM.unloadModel();
+    showToast('Browser AI unloaded from memory');
+  });
+  $('paramWebgpuModel')?.addEventListener('change', (e) => {
+    store.updateParameters({ webgpuModel: e.target.value });
+    updateWebGPUBanner();
+    updateStatusIndicators();
+  });
+  webgpuLLM.onChange((state) => {
+    updateWebGPUBanner(state);
+    updateStatusIndicators();
+  });
+
   $('paramTemp').addEventListener('input', (e) => {
     $('tempVal').textContent = e.target.value;
   });
@@ -1254,7 +1416,7 @@ function wireEvents() {
     store.resetParameters();
     renderParametersForm();
     updateStatusIndicators();
-    showToast('Parameters reset to defaults');
+    showToast('Settings reset to defaults');
   });
 
   // Store reactivity & auto-sync into IndexedDB Knowledge Vault
@@ -1330,8 +1492,11 @@ async function boot() {
   const initialHash = location.hash.replace('#', '');
   if (VIEW_META[initialHash]) switchView(initialHash);
 
-  // Silent non-blocking Ollama check on startup if not offline-only
-  if (store.parameters.routingPriority !== 'offline-only' && !detectMixedContent(store.parameters.ollamaUrl)) {
+  // Detect WebGPU support silently for Browser AI panel
+  webgpuLLM.detectHardware();
+
+  // Silent non-blocking Ollama check on startup when Ollama mode is selected
+  if (store.parameters.aiEngine === 'ollama' && !detectMixedContent(store.parameters.ollamaUrl)) {
     testOllamaConnection(store.parameters.ollamaUrl, 2500).then((res) => {
       store.lastOllamaStatus = res;
       if (res.ok) {

@@ -115,11 +115,26 @@
 
             <div class="composer-wrap">
               <div class="composer-inner">
+                <div class="webgpu-bar" id="webgpuBanner" hidden>
+                  <div class="webgpu-bar-main">
+                    <span id="webgpuBannerText">Browser AI (SmolLM2) — zero server, runs offline after one-time download.</span>
+                    <button type="button" class="btn btn-primary btn-sm" id="btnQuickLoadWebGPU">Load Model</button>
+                  </div>
+                  <div class="progress-track" id="webgpuBannerProgressWrap" hidden>
+                    <div class="progress-fill" id="webgpuBannerProgress" style="width:0%"></div>
+                  </div>
+                </div>
                 <div class="composer-toolbar">
-                  <label class="toggle-label">
-                    <input type="checkbox" id="toggleVaultRag" checked>
-                    <span>Include Vault &amp; Notes</span>
-                  </label>
+                  <div class="composer-toolbar-left">
+                    <div class="engine-switch" role="group" aria-label="AI Engine">
+                      <button type="button" class="engine-opt active" data-engine="ollama">Ollama</button>
+                      <button type="button" class="engine-opt" data-engine="webgpu">Browser AI</button>
+                    </div>
+                    <label class="toggle-label">
+                      <input type="checkbox" id="toggleVaultRag" checked>
+                      <span>Vault &amp; Notes</span>
+                    </label>
+                  </div>
                   <div class="composer-status" id="composerStatus">
                     <span class="status-dot" id="composerDot"></span>
                     <span id="composerStatusText">Checking local engine…</span>
@@ -306,21 +321,64 @@
             <div class="view-inner">
               <div class="section-header">
                 <div>
-                  <h2>Parameters &amp; Local Ollama</h2>
-                  <p class="section-subtitle">Connect directly to your computer's Ollama server for zero-quota AI, or tune offline RAG and routing priority.</p>
+                  <h2>AI Engines &amp; Settings</h2>
+                  <p class="section-subtitle">100% independent, zero API keys. Switch between your PC's local Ollama server or SmolLM2 running directly inside this browser tab.</p>
                 </div>
                 <button type="button" class="btn btn-sm" id="btnResetParams">Reset Defaults</button>
               </div>
 
               <div class="panel">
-                <div class="panel-title">Ollama Connection Wizard</div>
+                <div class="panel-title">Active Independent Brain</div>
+                <div class="engine-cards" style="margin-top:12px;">
+                  <button type="button" class="engine-card active" id="cardEngineOllama" data-select-engine="ollama">
+                    <div class="engine-card-title">Local Ollama Server</div>
+                    <div class="engine-card-sub">Full-power Llama 3.2, Qwen 2.5, DeepSeek-R1 streaming from your computer.</div>
+                  </button>
+                  <button type="button" class="engine-card" id="cardEngineWebGPU" data-select-engine="webgpu">
+                    <div class="engine-card-title">In-Browser WebGPU AI</div>
+                    <div class="engine-card-sub">SmolLM2 runs 100% inside this tab — zero server, zero daemon, zero setup.</div>
+                  </button>
+                </div>
+              </div>
+
+              <div class="panel" id="panelWebGPU">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+                  <div class="panel-title" style="margin-bottom:0;">In-Browser WebGPU AI (SmolLM2)</div>
+                  <span class="meta-line" id="webgpuHwBadge">Checking WebGPU…</span>
+                </div>
+                <div class="form-grid" style="margin-top:12px;">
+                  <div class="field">
+                    <label class="field-label" for="paramWebgpuModel">Browser Model</label>
+                    <select id="paramWebgpuModel" class="select"></select>
+                  </div>
+                  <div class="field" style="justify-content:flex-end;">
+                    <div class="form-row">
+                      <button type="button" class="btn btn-primary" id="btnLoadWebGPU">Download &amp; Load</button>
+                      <button type="button" class="btn" id="btnUnloadWebGPU" disabled>Unload</button>
+                    </div>
+                  </div>
+                </div>
+                <div id="webgpuParamProgress" style="margin-top:12px;" hidden>
+                  <div class="meta-line" style="display:flex;justify-content:space-between;">
+                    <span id="webgpuParamDetail">Preparing…</span>
+                    <span id="webgpuParamPercent">0%</span>
+                  </div>
+                  <div class="progress-track"><div class="progress-fill" id="webgpuParamFill" style="width:0%"></div></div>
+                </div>
+                <p class="field-hint" style="margin-top:10px;">
+                  Weights download once and cache locally in your browser. After downloading, Browser AI runs completely offline — even in Airplane Mode.
+                </p>
+              </div>
+
+              <div class="panel" id="panelOllama">
+                <div class="panel-title">Local Ollama Connection</div>
                 <div class="form-grid" style="margin-top:12px;">
                   <div class="field">
                     <label class="field-label" for="paramOllamaUrl">Ollama Endpoint URL</label>
                     <input type="url" id="paramOllamaUrl" class="input mono" placeholder="http://localhost:11434">
                   </div>
                   <div class="field">
-                    <label class="field-label" for="paramOllamaModel">Model</label>
+                    <label class="field-label" for="paramOllamaModelSelect">Model</label>
                     <div class="form-row" style="flex-wrap:nowrap;">
                       <select id="paramOllamaModelSelect" class="select mono" style="flex:1;"></select>
                       <input type="text" id="paramOllamaModelCustom" class="input mono" style="width:140px;" placeholder="Custom tag">
@@ -343,39 +401,23 @@
                     <br><code>$env:OLLAMA_ORIGINS="*"; ollama serve</code>
                   </div>
                   <div class="wizard-step">
-                    <strong>2. Phone on Home Wi-Fi via Secure Tunnel (Recommended)</strong>
+                    <strong>2. Phone on Home Wi-Fi via Secure Tunnel</strong>
                     Because HTTPS pages block direct <code>http://192.168.x.x</code> calls, expose Ollama over HTTPS using Tailscale or Cloudflare Quick Tunnel and paste the <code>https://</code> URL above.
                     <br><code>tailscale serve 11434</code>
                     <br><code>cloudflared tunnel --url http://localhost:11434</code>
-                  </div>
-                  <div class="wizard-step">
-                    <strong>3. Away From PC (Mobile-Only Offline)</strong>
-                    Switch Routing Priority below to <strong>Offline Only</strong>. PDF search, notes, timers, math, unit conversions, and Course Studio stay 100% available.
                   </div>
                 </div>
               </div>
 
               <div class="panel">
-                <div class="panel-title">Routing, Generation &amp; Voice</div>
+                <div class="panel-title">Generation &amp; Voice</div>
                 <div class="form-grid" style="margin-top:12px;">
-                  <div class="field">
-                    <label class="field-label" for="paramRouting">Routing Priority</label>
-                    <select id="paramRouting" class="select">
-                      <option value="ollama-first">Ollama First → Cloud → Offline Vault</option>
-                      <option value="cloud-first">Cloud Proxy First → Ollama → Offline Vault</option>
-                      <option value="offline-only">Offline Only (Zero network calls)</option>
-                    </select>
-                  </div>
-                  <div class="field">
-                    <label class="field-label" for="paramCloudProxy">Cloud Proxy URL (Optional)</label>
-                    <input type="url" id="paramCloudProxy" class="input mono" placeholder="e.g. /api/chat (local Flask server)">
-                  </div>
                   <div class="field">
                     <label class="field-label" for="paramTemp">Temperature (<span id="tempVal" class="mono">0.7</span>)</label>
                     <input type="range" id="paramTemp" min="0" max="1.5" step="0.05" value="0.7">
                   </div>
                   <div class="field">
-                    <label class="field-label" for="paramCtx">Context Window (num_ctx)</label>
+                    <label class="field-label" for="paramCtx">Ollama Context Window (num_ctx)</label>
                     <select id="paramCtx" class="select mono">
                       <option value="2048">2048 tokens (Low RAM)</option>
                       <option value="4096">4096 tokens (Balanced)</option>
@@ -384,7 +426,7 @@
                     </select>
                   </div>
                   <div class="field">
-                    <label class="field-label" for="paramTimeout">Request Timeout (ms)</label>
+                    <label class="field-label" for="paramTimeout">Ollama Timeout (ms)</label>
                     <input type="number" id="paramTimeout" class="input mono" min="5000" max="180000" step="5000">
                   </div>
                   <div class="field">

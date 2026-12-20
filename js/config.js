@@ -17,17 +17,17 @@ export const KNOWLEDGE_DB_NAME = 'jarvis_knowledge_v1';
 export const KNOWLEDGE_DB_VERSION = 1;
 
 export const DEFAULT_PARAMETERS = {
+  aiEngine: 'ollama', // 'ollama' | 'webgpu'
   ollamaUrl: 'http://localhost:11434',
   ollamaModel: 'llama3.2:3b',
   ollamaTimeoutMs: 45000,
+  webgpuModel: 'onnx-community/SmolLM2-135M-Instruct-ONNX',
   temperature: 0.7,
   numCtx: 4096,
   topK: 4,
   useKnowledgeVaultByDefault: true,
-  routingPriority: 'ollama-first', // 'ollama-first' | 'cloud-first' | 'offline-only'
-  cloudProxyUrl: '',               // Optional '/api/chat' or full HTTPS endpoint
   systemPrompt:
-    'You are J.A.R.V.I.S. 3.0, a calm, precise, helpful personal AI assistant. Give clear, concise, well-structured answers. When reference excerpts from the user\'s Knowledge Vault are provided, ground your answer strictly in them and cite the source label and page number inline.',
+    'You are J.A.R.V.I.S. 3.0, a calm, precise, independent offline AI assistant. Give clear, concise, well-structured answers. When reference excerpts from the user\'s Knowledge Vault are provided, ground your answer strictly in them and cite the source label and page number inline.',
   voiceLang: 'en-IN',
   autoSpeak: false,
   assistantName: 'J.A.R.V.I.S.',

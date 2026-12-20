@@ -91,9 +91,9 @@ class JarvisStore {
       id: createId('msg'),
       role: 'assistant',
       content:
-        'Systems ready, Boss. Connect your local **Ollama** server in **Parameters** for unlimited local AI, or drop PDFs into **Knowledge Vault** to search documents and notes completely offline.\n\nTry asking a math question, converting units, setting a timer, creating a course, or querying your saved vault.',
+        'Systems ready, Boss. Choose your independent offline brain right above the composer: **Local Ollama** (your PC running Llama / Qwen / DeepSeek) or **Browser AI** (SmolLM2 running 100% inside this tab with zero server and zero API keys).\n\nDrop PDFs into **Knowledge Vault** to search documents and notes completely offline, or try `help` for built-in math, units, timers, and courses.',
       tier: 'offline-tool',
-      tierLabel: 'Offline Ready',
+      tierLabel: 'Independent Offline AI',
       createdAt: new Date().toISOString(),
       citations: [],
     };

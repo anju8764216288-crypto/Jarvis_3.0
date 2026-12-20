@@ -515,13 +515,17 @@ export function tryLocalTool(rawText, store) {
   return null;
 }
 
-export function offlineFallbackReply(query) {
+export function offlineFallbackReply(query, selectedEngine = 'ollama') {
+  const engineHint =
+    selectedEngine === 'webgpu'
+      ? '- Switch to **Browser AI** and click **Load Model** (one-time ~90 MB download, runs 100% inside this tab forever).'
+      : '- Start **Local Ollama** (`http://localhost:11434`) on your PC, **or** switch the engine toggle above to **Browser AI** to run SmolLM2 right in this tab with zero server.';
   return [
-    `I am currently running in **Local Offline Mode** with no reachable LLM for open-ended reasoning on: *"${query}"*.`,
+    `No AI engine is ready right now to answer: *"${query}"*.`,
     '',
-    '**What you can do right now:**',
-    '- Configure **Local Ollama** (`http://localhost:11434` or a secure HTTPS tunnel) in **Parameters** for unlimited local AI.',
-    '- Upload PDFs in **Knowledge Vault** so I can return cited offline excerpts even without an LLM.',
-    '- Type `help` to see built-in offline math, unit conversions, timers, notes, tasks, and course generation.',
+    '**Zero-API Offline Options:**',
+    engineHint,
+    '- Upload PDFs in **Knowledge Vault** for cited offline excerpts even with no AI model loaded.',
+    '- Type `help` for built-in math, unit conversions, timers, notes, tasks, and courses.',
   ].join('\n');
 }

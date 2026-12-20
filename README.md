@@ -1,53 +1,46 @@
-# J.A.R.V.I.S. 3.0 — Offline Power & Document Intelligence
+# J.A.R.V.I.S. 3.0 — Independent Offline AI & Knowledge Vault
 
-An installable, offline-capable personal AI assistant (Progressive Web App + optional local Python server & voice CLI) designed for both **desktop** and **mobile**.
+A truly **independent, zero-API-key** personal AI assistant (installable Progressive Web App) with **dual offline AI brains** for both **desktop** and **mobile**:
 
-## What's New in 3.0
+- **Mode A — Local Ollama Server:** Stream Llama 3.2, Qwen 2.5, DeepSeek-R1, or Gemma 3 directly from your computer (`http://localhost:11434` or a secure HTTPS tunnel) with live `tok/s` metrics.
+- **Mode B — In-Browser WebGPU AI (SmolLM2):** Download a quantized SmolLM2 model (`135M` ~90 MB or `360M` ~220 MB) directly inside your browser tab via Transformers.js (`WebGPU` with automatic `WASM` fallback). After the one-time download, weights cache locally in your browser and run **100% offline with zero server and zero API keys**.
 
-- **Local Ollama Engine & Model Selector** — Direct browser-to-Ollama streaming (`/api/chat`) with live token speed (`tok/s`), model discovery (`/api/tags`), temperature & context tuning, and zero API quota limits.
-- **Knowledge Vault (Offline PDF & Notes RAG)** — Upload PDFs, TXT, or Markdown files parsed in a background Web Worker using vendored **PDF.js** (100% offline, zero CDN needed), chunked and embedded into local **IndexedDB** (`jarvis_knowledge_v1`) alongside auto-synced Notes & Memory, with clickable source citations.
-- **Installable Cross-Device PWA** — Service Worker (`sw.js`) precaches the full app shell, vendored PDF parser, and icons so J.A.R.V.I.S. launches instantly even in Airplane Mode. Desktop uses a `240px` left rail; mobile (`< 768px`) uses a thumb-zone bottom tab bar.
-- **Zero Dead-End Intelligence Ladder**:
-  1. Instant deterministic offline tools (safe math, unit conversions, timers, date/time, countdowns, notes/tasks/memory, 6-module Course Studio)
-  2. **Local Ollama** (unlimited local LLM + RAG context)
-  3. **Optional Cloud Proxy** (`backend/app.py`: Gemini → OpenAI → NVIDIA NIM → Kimi)
-  4. **Offline RAG Excerpt Search** (returns exact ranked passages from PDFs & notes when no LLM is reachable)
-- **Markdown Export (`.md`)** — One-click local download for chat sessions (with citations), study courses, and Knowledge Vault summaries.
+## Key Features
+
+- **Simplified Engine Switcher:** Toggle instantly between **Ollama** and **Browser AI** right above the composer — zero third-party cloud key clutter.
+- **Knowledge Vault (Offline PDF & Notes RAG):** Upload PDFs, TXT, or Markdown files parsed offline with vendored **PDF.js** (zero CDN dependency), chunked and embedded in a background Web Worker, and stored in **IndexedDB** (`jarvis_knowledge_v1`) alongside auto-synced Notes & Memory with clickable source citations.
+- **Offline Tool Engine:** Safe recursive-descent math parser (no `eval()`), unit conversions, live ticking timers, date/time & countdowns, natural-language notes/tasks/memory commands, and 6-module offline **Course Studio**.
+- **Installable Cross-Device PWA:** Service Worker (`sw.js`) precaches the full app shell, vendored PDF parser, and icons so J.A.R.V.I.S. launches offline from your home screen. Desktop uses a `240px` left rail; mobile (`< 768px`) uses a thumb-zone bottom bar.
+- **Markdown Export (`.md`):** Download chat sessions (with citations), study courses, and Knowledge Vault summaries locally.
 
 ## Project Structure
 
 ```text
 ├── index.html                 # Zero-build PWA shell (Cloudflare Pages ready)
 ├── manifest.webmanifest       # Installable PWA manifest + shortcuts
-├── sw.js                      # Offline-first Service Worker
+├── sw.js                      # Offline-first Service Worker (jarvis3-shell-v2)
 ├── css/styles.css             # Calm precision console design system
 ├── js/
-│   ├── app.js                 # Workspace controller & event wiring
+│   ├── app.js                 # Workspace controller & dual-engine switcher
 │   ├── config.js              # Defaults & helpers
 │   ├── store.js               # localStorage state + migration + pub/sub
 │   ├── embeddings.js          # Local feature-hashing vectors & hybrid BM25
 │   ├── knowledge-db.js        # IndexedDB vector/chunk store
-│   ├── ollama.js              # Direct Ollama client & Mixed-Content wizard
+│   ├── ollama.js              # Direct Ollama streaming client & CORS guide
+│   ├── webgpu-llm.js          # In-browser SmolLM2 WebGPU/WASM controller
 │   ├── offline-engine.js      # Safe math, units, timers, notes, Course Studio
-│   ├── router.js              # 4-tier intelligence ladder
+│   ├── router.js              # Dual independent engine + Offline RAG router
 │   ├── markdown.js            # Safe XSS-free Markdown renderer
 │   ├── export.js              # Client-side .md Blob exporter
 │   └── voice.js               # Web Speech API input & TTS
-├── workers/pdf-worker.js      # Background PDF/text extraction & indexing worker
+├── workers/
+│   ├── pdf-worker.js          # Background chunking & embedding worker
+│   └── llm-worker.js          # Background WebGPU / WASM SmolLM2 worker
 ├── vendor/pdfjs/              # Vendored PDF.js (100% offline PDF parsing)
-├── icons/                     # 32, 180, 192, 512, maskable-512 PNG icons
-├── backend/
-│   ├── app.py                 # Optional local Flask proxy (Ollama -> Cloud failover)
-│   └── requirements.txt
-├── ollama_client.py           # Zero-dependency Ollama client for Python CLI
-├── config.py                  # Python CLI settings (Ollama first, Gemini fallback)
-└── ai_fallback.py             # Python CLI multi-tier fallback
+└── icons/                     # 32, 180, 192, 512, maskable-512 PNG icons
 ```
 
-## Connecting Local Ollama
-
-### 1. Same Computer (Desktop Browser)
-Allow CORS for the app origin and start Ollama:
+## Using Mode A: Local Ollama Server
 
 **Windows PowerShell:**
 ```powershell
@@ -60,38 +53,19 @@ ollama serve
 OLLAMA_ORIGINS="*" ollama serve
 ```
 
-Pull a fast model:
+Pull a model:
 ```bash
 ollama pull llama3.2:3b
 ```
 
-Then open **Parameters** in J.A.R.V.I.S., leave URL as `http://localhost:11434`, and tap **Test & Fetch Models**.
+For phone access over HTTPS, expose Ollama using **Tailscale Serve** (`tailscale serve 11434`) or **Cloudflare Quick Tunnel** (`cloudflared tunnel --url http://localhost:11434`), and paste the `https://` URL into **Parameters**.
 
-### 2. Phone on Home Wi-Fi (HTTPS Mixed-Content Rule)
-Because `https://jarvis-3-0-89r.pages.dev/` is served over HTTPS, mobile browsers block direct `http://192.168.x.x:11434` calls. Expose Ollama over HTTPS on your PC:
+## Using Mode B: In-Browser WebGPU AI (Zero Server)
 
-- **Tailscale Serve (recommended):** `tailscale serve 11434`
-- **Cloudflare Quick Tunnel:** `cloudflared tunnel --url http://localhost:11434`
-
-Paste the generated `https://...` URL into **Parameters → Ollama Endpoint URL** on your phone.
-
-### 3. Away From PC (Mobile-Only Offline)
-Switch **Routing Priority** to **Offline Only**. PDF search, notes, tasks, timers, math, unit conversions, memory bank, and Course Studio continue working with zero internet and zero errors.
-
-## Optional Local Server (Cloud Failover Proxy)
-
-```bash
-pip install -r backend/requirements.txt
-python backend/app.py
-```
-
-Open `http://localhost:5000` and set **Cloud Proxy URL** to `/api/chat`. Configure any subset of:
-- `OLLAMA_URL` / `OLLAMA_MODEL`
-- `GEMINI_API_KEY` / `GEMINI_BACKUP_API_KEY`
-- `OPENAI_API_KEY`
-- `NVIDIA_API_KEY`
-- `KIMI_API_KEY`
+1. Tap **Browser AI** in the engine switcher above the composer (or in **Parameters**).
+2. Click **Load (~90 MB)** for `SmolLM2 135M (Fastest)` or pick `SmolLM2 360M (Smarter)`.
+3. Once cached in your browser, chat works **100% offline** with no server, no PC, and no API keys.
 
 ## Deploying to Cloudflare Pages
 
-This app requires **zero build step** — push the repository root to `main`, and Cloudflare Pages serves `index.html`, `sw.js`, `manifest.webmanifest`, `css/`, `js/`, `workers/`, `vendor/`, and `icons/` directly.
+This repo requires **zero build step** — push directly to `main`, and Cloudflare Pages deploys the PWA immediately.

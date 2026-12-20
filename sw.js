@@ -1,5 +1,5 @@
 /* J.A.R.V.I.S. 3.0 — Offline-First PWA Service Worker */
-const CACHE_NAME = 'jarvis3-shell-v1';
+const CACHE_NAME = 'jarvis3-shell-v2';
 
 const PRECACHE_ASSETS = [
   './',
@@ -11,6 +11,7 @@ const PRECACHE_ASSETS = [
   './js/embeddings.js',
   './js/knowledge-db.js',
   './js/ollama.js',
+  './js/webgpu-llm.js',
   './js/offline-engine.js',
   './js/router.js',
   './js/markdown.js',
@@ -18,6 +19,7 @@ const PRECACHE_ASSETS = [
   './js/voice.js',
   './js/app.js',
   './workers/pdf-worker.js',
+  './workers/llm-worker.js',
   './vendor/pdfjs/pdf.min.js',
   './vendor/pdfjs/pdf.worker.min.js',
   './icons/favicon-32.png',
