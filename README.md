@@ -7,7 +7,10 @@ A truly **independent, zero-API-key** personal AI assistant (installable Progres
 
 ## Key Features
 
-- **Simplified Engine Switcher:** Toggle instantly between **Ollama** and **Browser AI** right above the composer — zero third-party cloud key clutter.
+- **ChatGPT & Gemini Style Sidebar:** Collapsible desktop sidebar (and slide-out mobile drawer) with **`+ New Chat`**, **real-time chat history search**, time-grouped sessions (`Today`, `Yesterday`, `Previous 7 Days`, `Older`), inline **rename**, and **delete**.
+- **Rich Markdown & Syntax-Highlighted Code Blocks:** Zero-dependency XSS-safe Markdown parser supporting GFM tables, headings, blockquotes, lists, strikethrough, syntax-highlighted code blocks, and one-click **Copy** buttons (`Copied!` feedback).
+- **Voice Conversation Mode:** One-tap speech-to-text dictation with a pulsing listening ring, top-bar **TTS auto-speak toggle**, live speaking bar with **Stop** button, and custom speech rate & pitch controls.
+- **Simplified Dual-Engine Switcher:** Toggle instantly between **Ollama** and **Browser AI (SmolLM2)** right above the composer — zero third-party cloud key clutter.
 - **Knowledge Vault (Offline PDF & Notes RAG):** Upload PDFs, TXT, or Markdown files parsed offline with vendored **PDF.js** (zero CDN dependency), chunked and embedded in a background Web Worker, and stored in **IndexedDB** (`jarvis_knowledge_v1`) alongside auto-synced Notes & Memory with clickable source citations.
 - **Offline Tool Engine:** Safe recursive-descent math parser (no `eval()`), unit conversions, live ticking timers, date/time & countdowns, natural-language notes/tasks/memory commands, and 6-module offline **Course Studio**.
 - **Installable Cross-Device PWA:** Service Worker (`sw.js`) precaches the full app shell, vendored PDF parser, and icons so J.A.R.V.I.S. launches offline from your home screen. Desktop uses a `240px` left rail; mobile (`< 768px`) uses a thumb-zone bottom bar.

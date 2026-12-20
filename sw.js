@@ -1,5 +1,5 @@
 /* J.A.R.V.I.S. 3.0 — Offline-First PWA Service Worker */
-const CACHE_NAME = 'jarvis3-shell-v2';
+const CACHE_NAME = 'jarvis3-shell-v3';
 
 const PRECACHE_ASSETS = [
   './',

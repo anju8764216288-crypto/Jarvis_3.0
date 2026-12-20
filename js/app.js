@@ -24,6 +24,7 @@ import { WEBGPU_MODELS, webgpuLLM } from './webgpu-llm.js';
 import {
   createVoiceRecognizer,
   isVoiceInputSupported,
+  setSpeakingCallbacks,
   speakText,
   stopSpeaking,
 } from './voice.js';
@@ -37,13 +38,30 @@ const VIEW_META = {
   parameters: { title: 'AI Engines & Settings', meta: 'Zero API keys · Ollama + Browser WebGPU' },
 };
 
-const QUICK_PROMPTS = [
-  'help',
-  '15% of 240',
-  'convert 10 km to miles',
-  'create a course on Python',
-  'set a timer for 5 minutes focus',
+const SUGGESTION_CARDS = [
+  {
+    title: 'Explain quantum computing',
+    sub: 'Clear analogies & key principles',
+    prompt: 'Explain quantum computing in simple terms with a comparison table vs classical computers.',
+  },
+  {
+    title: 'Write a Python script',
+    sub: 'Clean, commented code you can copy',
+    prompt: 'Write a clean Python script that organizes files in a folder by extension.',
+  },
+  {
+    title: 'Summarize my notes',
+    sub: 'Pull key takeaways offline',
+    prompt: 'read my notes',
+  },
+  {
+    title: 'Create a Robotics course',
+    sub: '6-module offline study roadmap',
+    prompt: 'create a course on Robotics Engineering',
+  },
 ];
+
+let historySearchQuery = '';
 
 let currentView = 'command';
 let isGenerating = false;
@@ -293,43 +311,147 @@ function updateNavCounts() {
 }
 
 // ---- Command (Chat) Workspace ------------------------------------------
+function getGreeting() {
+  const hr = new Date().getHours();
+  if (hr < 12) return 'Good morning';
+  if (hr < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+function getDateGroup(iso) {
+  const d = new Date(iso || Date.now());
+  const now = new Date();
+  const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startThat = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diffDays = Math.round((startToday - startThat) / 86400000);
+  if (diffDays <= 0) return 'Today';
+  if (diffDays === 1) return 'Yesterday';
+  if (diffDays <= 7) return 'Previous 7 Days';
+  return 'Older';
+}
+
+function closeMobileSidebar() {
+  document.querySelector('.app-shell')?.classList.remove('mobile-sidebar-open');
+  const bd = $('sidebarBackdrop');
+  if (bd) bd.hidden = true;
+}
+
+function toggleSidebar() {
+  const shell = document.querySelector('.app-shell');
+  if (!shell) return;
+  if (window.innerWidth <= 767) {
+    const willOpen = !shell.classList.contains('mobile-sidebar-open');
+    shell.classList.toggle('mobile-sidebar-open', willOpen);
+    const bd = $('sidebarBackdrop');
+    if (bd) bd.hidden = !willOpen;
+  } else {
+    shell.classList.toggle('sidebar-collapsed');
+  }
+}
+
 function renderSessions() {
-  const strip = $('sessionStrip');
+  const container = $('chatHistoryList');
+  if (!container) return;
   const activeId = store.activeSessionId;
-  const tabsHtml = store.sessions
-    .map(
-      (s) => `
-      <button type="button" class="session-tab ${s.id === activeId ? 'active' : ''}" data-session-id="${escapeHtml(s.id)}" title="${escapeHtml(s.title)}">
-        <span>${escapeHtml(s.title)}</span>
-      </button>`
-    )
-    .join('');
+  const q = historySearchQuery.trim().toLowerCase();
 
-  strip.innerHTML = `
-    ${tabsHtml}
-    <button type="button" class="btn btn-ghost btn-sm" id="btnNewSession">+ New</button>
-    <button type="button" class="btn btn-ghost btn-sm" id="btnDeleteSession" title="Clear or delete active session">Clear</button>
-  `;
+  const filtered = store.sessions.filter((s) => {
+    if (!q) return true;
+    if ((s.title || '').toLowerCase().includes(q)) return true;
+    return (s.messages || []).some((m) => (m.content || '').toLowerCase().includes(q));
+  });
 
-  strip.querySelectorAll('[data-session-id]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      store.selectSession(btn.dataset.sessionId);
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="meta-line" style="padding:14px 8px;text-align:center;">No matching chats</div>`;
+    return;
+  }
+
+  const groupOrder = ['Today', 'Yesterday', 'Previous 7 Days', 'Older'];
+  const groups = new Map(groupOrder.map((g) => [g, []]));
+  for (const s of filtered) {
+    const g = getDateGroup(s.updatedAt || s.createdAt);
+    groups.get(g).push(s);
+  }
+
+  let html = '';
+  for (const label of groupOrder) {
+    const items = groups.get(label);
+    if (!items || items.length === 0) continue;
+    html += `<div class="history-group-label">${label}</div>`;
+    for (const s of items) {
+      const isActive = s.id === activeId && currentView === 'command';
+      html += `
+        <div class="history-item ${isActive ? 'active' : ''}" data-session-id="${escapeHtml(s.id)}" role="button" tabindex="0">
+          <span class="history-item-title">${escapeHtml(s.title)}</span>
+          <span class="history-actions">
+            <button type="button" class="history-act-btn" data-rename-session="${escapeHtml(s.id)}" title="Rename chat" aria-label="Rename chat">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            </button>
+            <button type="button" class="history-act-btn danger" data-delete-session="${escapeHtml(s.id)}" title="Delete chat" aria-label="Delete chat">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+            </button>
+          </span>
+        </div>`;
+    }
+  }
+
+  container.innerHTML = html;
+
+  container.querySelectorAll('[data-session-id]').forEach((row) => {
+    row.addEventListener('click', (e) => {
+      if (e.target.closest('.history-act-btn')) return;
+      store.selectSession(row.dataset.sessionId);
+      switchView('command');
+      closeMobileSidebar();
       renderSessions();
       renderMessages();
     });
   });
 
-  $('btnNewSession')?.addEventListener('click', () => {
-    store.createSession('New Session');
-    renderSessions();
-    renderMessages();
+  container.querySelectorAll('[data-rename-session]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.renameSession;
+      const session = store.sessions.find((s) => s.id === id);
+      if (!session) return;
+      openModal(
+        'Rename Chat',
+        `<div style="display:flex;flex-direction:column;gap:12px;">
+          <input type="text" id="renameSessionInput" class="input" value="${escapeHtml(session.title)}" maxlength="80">
+          <div style="display:flex;justify-content:flex-end;gap:8px;">
+            <button type="button" class="btn" id="btnCancelRename">Cancel</button>
+            <button type="button" class="btn btn-primary" id="btnConfirmRename">Save</button>
+          </div>
+        </div>`
+      );
+      const inp = $('renameSessionInput');
+      inp.focus();
+      inp.select();
+      const doSave = () => {
+        const val = inp.value.trim();
+        if (val) {
+          store.renameSession(id, val);
+          renderSessions();
+          showToast('Chat renamed', 'success');
+        }
+        closeModal();
+      };
+      $('btnCancelRename').addEventListener('click', closeModal);
+      $('btnConfirmRename').addEventListener('click', doSave);
+      inp.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') doSave();
+      });
+    });
   });
 
-  $('btnDeleteSession')?.addEventListener('click', () => {
-    store.deleteSession(store.activeSessionId);
-    renderSessions();
-    renderMessages();
-    showToast('Session cleared');
+  container.querySelectorAll('[data-delete-session]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      store.deleteSession(btn.dataset.deleteSession);
+      renderSessions();
+      renderMessages();
+      showToast('Chat deleted');
+    });
   });
 }
 
@@ -388,24 +510,41 @@ function renderMessages() {
   const session = store.getActiveSession();
   list.innerHTML = '';
 
-  for (const m of session.messages) {
-    list.appendChild(buildMessageElement(m));
-  }
-
-  // Show subtle starter prompts on a brand-new session
-  if (session.messages.length === 1 && session.messages[0].role === 'assistant') {
-    const quick = document.createElement('div');
-    quick.className = 'quick-prompts';
-    quick.innerHTML = QUICK_PROMPTS.map(
-      (q) => `<button type="button" class="quick-prompt-btn" data-quick="${escapeHtml(q)}">${escapeHtml(q)}</button>`
-    ).join('');
-    quick.querySelectorAll('[data-quick]').forEach((btn) => {
+  const hasUserMsg = session.messages.some((m) => m.role === 'user');
+  if (!hasUserMsg) {
+    const hero = document.createElement('div');
+    hero.className = 'welcome-hero';
+    hero.innerHTML = `
+      <div class="welcome-badge" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <circle cx="12" cy="12" r="8"/>
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
+          <path d="M12 8l4 4-4 4-4-4z" fill="currentColor" stroke="none"/>
+        </svg>
+      </div>
+      <h2>${getGreeting()}, ${escapeHtml(store.parameters.userName || 'Boss')}</h2>
+      <p>Your independent offline AI studio — zero API keys. Pick a prompt below or start typing.</p>
+      <div class="suggestion-grid">
+        ${SUGGESTION_CARDS.map(
+          (c) => `<button type="button" class="suggestion-card" data-quick="${escapeHtml(c.prompt)}">
+            <strong>${escapeHtml(c.title)}</strong>
+            <span>${escapeHtml(c.sub)}</span>
+          </button>`
+        ).join('')}
+      </div>
+    `;
+    hero.querySelectorAll('[data-quick]').forEach((btn) => {
       btn.addEventListener('click', () => {
         $('composerInput').value = btn.dataset.quick;
         handleSendMessage();
       });
     });
-    list.appendChild(quick);
+    list.appendChild(hero);
+    return;
+  }
+
+  for (const m of session.messages) {
+    list.appendChild(buildMessageElement(m));
   }
 
   scrollMessagesToBottom();
@@ -514,7 +653,10 @@ async function handleSendMessage() {
     updateNavCounts();
 
     if (store.parameters.autoSpeak && result.text) {
-      speakText(result.text, store.parameters.voiceLang);
+      speakText(result.text, store.parameters.voiceLang, {
+        rate: store.parameters.voiceRate,
+        pitch: store.parameters.voicePitch,
+      });
     }
   } catch (err) {
     store.updateMessage(
@@ -565,7 +707,12 @@ function handleMessageListClick(e) {
   const speakMsgBtn = e.target.closest('[data-speak-msg]');
   if (speakMsgBtn) {
     const msg = store.getActiveSession().messages.find((m) => m.id === speakMsgBtn.dataset.speakMsg);
-    if (msg) speakText(msg.content, store.parameters.voiceLang);
+    if (msg) {
+      speakText(msg.content, store.parameters.voiceLang, {
+        rate: store.parameters.voiceRate,
+        pitch: store.parameters.voicePitch,
+      });
+    }
     return;
   }
 
@@ -573,6 +720,11 @@ function handleMessageListClick(e) {
   if (copyCodeBtn) {
     const codeText = copyCodeBtn.closest('.code-block')?.querySelector('pre code')?.textContent || '';
     copyToClipboard(codeText, 'Code copied');
+    const orig = copyCodeBtn.textContent;
+    copyCodeBtn.textContent = 'Copied!';
+    setTimeout(() => {
+      copyCodeBtn.textContent = orig;
+    }, 1500);
   }
 }
 
@@ -1088,8 +1240,17 @@ function renderParametersForm() {
   $('paramTimeout').value = String(p.ollamaTimeoutMs);
   $('paramTopK').value = String(p.topK);
   $('paramVoiceLang').value = p.voiceLang;
+  if ($('paramVoiceRate')) {
+    $('paramVoiceRate').value = p.voiceRate ?? 1.0;
+    $('voiceRateVal').textContent = Number(p.voiceRate ?? 1.0).toFixed(2).replace(/0$/, '');
+  }
+  if ($('paramVoicePitch')) {
+    $('paramVoicePitch').value = p.voicePitch ?? 1.0;
+    $('voicePitchVal').textContent = Number(p.voicePitch ?? 1.0).toFixed(2).replace(/0$/, '');
+  }
   $('paramVaultDefault').checked = Boolean(p.useKnowledgeVaultByDefault);
   $('paramAutoSpeak').checked = Boolean(p.autoSpeak);
+  $('btnToggleAutoSpeak')?.classList.toggle('active', Boolean(p.autoSpeak));
   $('paramSystemPrompt').value = p.systemPrompt || '';
   updateWebGPUBanner();
 }
@@ -1106,11 +1267,14 @@ function saveParametersFromForm() {
     ollamaTimeoutMs: Math.max(5000, Number($('paramTimeout').value) || 45000),
     topK: Math.min(10, Math.max(1, Number($('paramTopK').value) || 4)),
     voiceLang: $('paramVoiceLang').value,
+    voiceRate: Number($('paramVoiceRate')?.value ?? 1.0),
+    voicePitch: Number($('paramVoicePitch')?.value ?? 1.0),
     useKnowledgeVaultByDefault: $('paramVaultDefault').checked,
     autoSpeak: $('paramAutoSpeak').checked,
     systemPrompt: $('paramSystemPrompt').value.trim(),
   });
   $('toggleVaultRag').checked = store.parameters.useKnowledgeVaultByDefault;
+  $('btnToggleAutoSpeak')?.classList.toggle('active', store.parameters.autoSpeak);
   populateModelSelect(model);
   $('paramOllamaModelCustom').value = '';
   updateWebGPUBanner();
@@ -1215,9 +1379,56 @@ function triggerInstallFlow() {
 
 // ---- Wire Events & Boot ------------------------------------------------
 function wireEvents() {
+  // Sidebar toggle, New Chat, History Search
+  $('btnToggleSidebar')?.addEventListener('click', toggleSidebar);
+  $('sidebarBackdrop')?.addEventListener('click', closeMobileSidebar);
+  $('btnSidebarNewChat')?.addEventListener('click', () => {
+    store.createSession('New Chat');
+    switchView('command');
+    closeMobileSidebar();
+    renderSessions();
+    renderMessages();
+    $('composerInput').focus();
+  });
+  $('historySearchInput')?.addEventListener('input', (e) => {
+    historySearchQuery = e.target.value;
+    renderSessions();
+  });
+
+  // Voice conversation mode toggle & speaking indicator
+  setSpeakingCallbacks({
+    onStart: () => {
+      const bar = $('speakingBar');
+      if (bar) bar.hidden = false;
+    },
+    onEnd: () => {
+      const bar = $('speakingBar');
+      if (bar) bar.hidden = true;
+    },
+  });
+  $('btnStopSpeaking')?.addEventListener('click', stopSpeaking);
+  $('btnToggleAutoSpeak')?.addEventListener('click', () => {
+    const next = !store.parameters.autoSpeak;
+    store.updateParameters({ autoSpeak: next });
+    $('btnToggleAutoSpeak').classList.toggle('active', next);
+    if ($('paramAutoSpeak')) $('paramAutoSpeak').checked = next;
+    if (!next) stopSpeaking();
+    showToast(next ? 'Voice replies enabled' : 'Voice replies muted');
+  });
+  $('paramVoiceRate')?.addEventListener('input', (e) => {
+    $('voiceRateVal').textContent = Number(e.target.value).toFixed(2).replace(/0$/, '');
+  });
+  $('paramVoicePitch')?.addEventListener('input', (e) => {
+    $('voicePitchVal').textContent = Number(e.target.value).toFixed(2).replace(/0$/, '');
+  });
+
   // Desktop & mobile nav
   document.querySelectorAll('.nav-item, .mobile-nav-item[data-view]').forEach((btn) => {
-    btn.addEventListener('click', () => switchView(btn.dataset.view));
+    btn.addEventListener('click', () => {
+      switchView(btn.dataset.view);
+      closeMobileSidebar();
+      renderSessions();
+    });
   });
   $('btnMobileMore').addEventListener('click', openMobileMoreSheet);
 

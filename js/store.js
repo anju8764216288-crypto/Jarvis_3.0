@@ -117,7 +117,7 @@ class JarvisStore {
     return this.sessions.find((s) => s.id === this.activeSessionId) || this.sessions[0];
   }
 
-  createSession(title = 'New Session') {
+  createSession(title = 'New Chat') {
     const session = {
       id: createId('sess'),
       title,
@@ -129,6 +129,18 @@ class JarvisStore {
     this.activeSessionId = session.id;
     writeJson(STORAGE_KEYS.sessions, this.sessions);
     writeJson(STORAGE_KEYS.activeSessionId, this.activeSessionId);
+    this.emit('sessions', this.sessions);
+    return session;
+  }
+
+  renameSession(sessionId, newTitle) {
+    const clean = String(newTitle || '').trim();
+    if (!clean) return null;
+    const session = this.sessions.find((s) => s.id === sessionId);
+    if (!session) return null;
+    session.title = clean.slice(0, 80);
+    session.updatedAt = new Date().toISOString();
+    writeJson(STORAGE_KEYS.sessions, this.sessions);
     this.emit('sessions', this.sessions);
     return session;
   }
@@ -175,9 +187,9 @@ class JarvisStore {
     // Auto-title session from first user message
     if (
       record.role === 'user' &&
-      (session.title === 'Command Session' || session.title === 'New Session')
+      (session.title === 'Command Session' || session.title === 'New Session' || session.title === 'New Chat')
     ) {
-      session.title = record.content.slice(0, 40).trim() + (record.content.length > 40 ? '…' : '');
+      session.title = record.content.slice(0, 44).trim() + (record.content.length > 44 ? '…' : '');
     }
     writeJson(STORAGE_KEYS.sessions, this.sessions);
     this.emit('messages', session.messages);

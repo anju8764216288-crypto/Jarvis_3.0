@@ -21,8 +21,11 @@
 </head>
 <body>
   <div class="app-shell">
-    <!-- Desktop Left Navigation Rail (>= 768px) -->
-    <aside class="sidebar" aria-label="Workspace navigation">
+    <!-- Mobile Sidebar Drawer Backdrop -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+
+    <!-- Collapsible ChatGPT-Style Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Chat history and workspace navigation">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -37,9 +40,22 @@
         </div>
       </div>
 
-      <nav class="nav-list">
-        <button type="button" class="nav-item active" data-view="command">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      <button type="button" class="btn btn-primary new-chat-btn" id="btnSidebarNewChat">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span>New Chat</span>
+      </button>
+
+      <div class="history-search-wrap">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="historySearchInput" class="history-search" placeholder="Search chats…" aria-label="Search chat history">
+      </div>
+
+      <div class="history-list" id="chatHistoryList" aria-label="Saved chat sessions"></div>
+
+      <div class="sidebar-divider"></div>
+
+      <nav class="nav-list compact-nav" aria-label="Offline tools">
+        <button type="button" class="nav-item active" data-view="command" hidden>
           <span>Command</span>
         </button>
         <button type="button" class="nav-item" data-view="vault">
@@ -64,7 +80,7 @@
         </button>
         <button type="button" class="nav-item" data-view="parameters">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <span>Parameters</span>
+          <span>Settings &amp; Engines</span>
         </button>
       </nav>
 
@@ -73,7 +89,7 @@
           <span class="status-dot" id="railStatusDot"></span>
           <span id="railStatusText">Offline Ready</span>
         </div>
-        <div class="rail-meta" id="railModelText">ollama-first · llama3.2:3b</div>
+        <div class="rail-meta" id="railModelText">ollama · llama3.2:3b</div>
       </div>
     </aside>
 
@@ -81,16 +97,16 @@
     <div class="main-column">
       <header class="topbar">
         <div class="topbar-left">
-          <div class="mobile-brand-mark" aria-hidden="true">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <circle cx="12" cy="12" r="8"/>
-              <path d="M12 8l4 4-4 4-4-4z" fill="currentColor" stroke="none"/>
-            </svg>
-          </div>
+          <button type="button" class="icon-btn" id="btnToggleSidebar" title="Toggle sidebar" aria-label="Toggle sidebar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+          </button>
           <h1 class="topbar-title" id="topbarTitle">Command</h1>
-          <span class="topbar-meta" id="topbarMeta">Local Ollama + Vault RAG · Zero quota</span>
+          <span class="topbar-meta" id="topbarMeta">Independent Offline AI · Ollama or Browser WebGPU</span>
         </div>
         <div class="topbar-actions">
+          <button type="button" class="icon-btn" id="btnToggleAutoSpeak" title="Toggle voice replies (TTS)" aria-label="Toggle voice replies">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          </button>
           <button type="button" class="btn btn-sm" id="btnInstallApp" hidden>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             <span class="btn-label-desktop">Install App</span>
@@ -106,7 +122,11 @@
         <!-- VIEW: Command -->
         <section class="view active" id="view-command" aria-label="Command workspace">
           <div class="command-layout">
-            <div class="session-strip" id="sessionStrip"></div>
+            <div class="speaking-bar" id="speakingBar" hidden>
+              <span class="speaking-dot"></span>
+              <span>J.A.R.V.I.S. is speaking…</span>
+              <button type="button" class="btn btn-sm" id="btnStopSpeaking">Stop</button>
+            </div>
             <div class="timer-strip" id="timerStrip"></div>
 
             <div class="messages-scroll" id="messagesScroll">
@@ -441,6 +461,14 @@
                       <option value="en-GB">English (UK)</option>
                       <option value="hi-IN">Hindi (India)</option>
                     </select>
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="paramVoiceRate">Speech Rate (<span id="voiceRateVal" class="mono">1.0</span>x)</label>
+                    <input type="range" id="paramVoiceRate" min="0.75" max="1.5" step="0.05" value="1">
+                  </div>
+                  <div class="field">
+                    <label class="field-label" for="paramVoicePitch">Speech Pitch (<span id="voicePitchVal" class="mono">1.0</span>)</label>
+                    <input type="range" id="paramVoicePitch" min="0.75" max="1.35" step="0.05" value="1">
                   </div>
                   <div class="field" style="justify-content:center;gap:10px;">
                     <label class="toggle-label">

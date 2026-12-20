@@ -1,5 +1,6 @@
 /**
- * J.A.R.V.I.S. 3.0 — Web Speech API wrapper (graceful browser fallback).
+ * J.A.R.V.I.S. 3.0 — Web Speech API wrapper with configurable TTS rate/pitch
+ * and live listening / speaking state callbacks.
  */
 
 export function isVoiceInputSupported() {
@@ -37,23 +38,37 @@ export function createVoiceRecognizer({ lang = 'en-IN', onResult, onInterim, onS
   return recognition;
 }
 
-export function speakText(text, lang = 'en-IN') {
+let speakingCallbacks = { onStart: null, onEnd: null };
+export function setSpeakingCallbacks({ onStart, onEnd }) {
+  speakingCallbacks = { onStart, onEnd };
+}
+
+export function speakText(text, lang = 'en-IN', { rate = 1.0, pitch = 1.0 } = {}) {
   if (!isSpeechOutputSupported()) return;
   window.speechSynthesis.cancel();
   const clean = String(text || '')
     .replace(/```[\s\S]*?```/g, 'Code block omitted.')
-    .replace(/[*_`>#\[\]()]/g, ' ')
+    .replace(/[*_`>#\[\]()~|]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 600);
+    .slice(0, 750);
   if (!clean) return;
   const utter = new SpeechSynthesisUtterance(clean);
   utter.lang = lang;
-  utter.rate = 1.02;
+  utter.rate = Math.min(1.6, Math.max(0.7, Number(rate) || 1.0));
+  utter.pitch = Math.min(1.5, Math.max(0.6, Number(pitch) || 1.0));
+  utter.onstart = () => speakingCallbacks.onStart?.();
+  utter.onend = () => speakingCallbacks.onEnd?.();
+  utter.onerror = () => speakingCallbacks.onEnd?.();
   window.speechSynthesis.speak(utter);
 }
 
 export function stopSpeaking() {
   if (!isSpeechOutputSupported()) return;
   window.speechSynthesis.cancel();
+  speakingCallbacks.onEnd?.();
+}
+
+export function isSpeaking() {
+  return isSpeechOutputSupported() && window.speechSynthesis.speaking;
 }
