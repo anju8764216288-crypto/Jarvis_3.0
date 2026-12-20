@@ -1,0 +1,389 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>J.A.R.V.I.S. 3.0</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: #050b14;
+    color: #e5f6ff;
+    font-family: Arial, sans-serif;
+    min-height: 100vh;
+}
+
+header {
+    padding: 22px;
+    border-bottom: 1px solid #123c50;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.logo {
+    color: #00d9ff;
+    font-size: 25px;
+    letter-spacing: 3px;
+    font-weight: bold;
+}
+
+.status {
+    color: #00ff9d;
+    font-size: 12px;
+}
+
+.container {
+    max-width: 900px;
+    margin: auto;
+    padding: 25px 16px;
+}
+
+.dashboard {
+    text-align: center;
+    padding: 30px 10px;
+}
+
+.circle {
+    width: 160px;
+    height: 160px;
+    border: 2px solid #00cfff;
+    border-radius: 50%;
+    margin: auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 50px;
+    color: #00d9ff;
+    box-shadow: 0 0 25px #007bff55,
+                inset 0 0 25px #007bff33;
+    animation: pulse 3s infinite;
+}
+
+@keyframes pulse {
+    50% {
+        box-shadow: 0 0 45px #00cfff99,
+        inset 0 0 35px #00cfff55;
+    }
+}
+
+h2 {
+    margin-top: 20px;
+    color: #00d9ff;
+}
+
+#clock {
+    color: #8daabb;
+    margin-top: 10px;
+}
+
+.chatbox {
+    background: #0a1725;
+    border: 1px solid #16445b;
+    border-radius: 14px;
+    padding: 18px;
+    margin-top: 20px;
+}
+
+.chatbox h3 {
+    color: #00d9ff;
+    margin-bottom: 15px;
+}
+
+#messages {
+    height: 300px;
+    overflow-y: auto;
+    padding: 10px;
+}
+
+.message {
+    margin: 10px 0;
+    padding: 12px;
+    border-radius: 10px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.user {
+    background: #123d57;
+    text-align: right;
+}
+
+.jarvis {
+    background: #102b32;
+    border-left: 3px solid #00d9ff;
+}
+
+.controls {
+    display: flex;
+    gap: 8px;
+    margin-top: 15px;
+}
+
+input {
+    flex: 1;
+    min-width: 0;
+    background: #07111d;
+    border: 1px solid #17617d;
+    border-radius: 8px;
+    padding: 13px;
+    color: white;
+    outline: none;
+}
+
+button {
+    border: none;
+    border-radius: 8px;
+    padding: 12px 15px;
+    background: #007da5;
+    color: white;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+button:active {
+    transform: scale(.96);
+}
+
+.mic {
+    background: #006b58;
+}
+
+.info {
+    margin-top: 20px;
+    padding: 15px;
+    background: #0a1725;
+    border: 1px solid #16445b;
+    border-radius: 10px;
+    color: #8daabb;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+footer {
+    text-align: center;
+    padding: 25px;
+    color: #54758a;
+    font-size: 12px;
+}
+
+@media(max-width: 500px) {
+    .logo { font-size: 19px; }
+    .controls { flex-wrap: wrap; }
+    .controls input { flex-basis: 100%; }
+    #messages { height: 260px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">J.A.R.V.I.S. 3.0</div>
+    <div class="status" id="status">● ONLINE UI</div>
+</header>
+
+<div class="container">
+
+    <section class="dashboard">
+
+        <div class="circle">J</div>
+
+        <h2>GOOD DAY, BOSS</h2>
+
+        <p id="clock"></p>
+
+        <p style="margin-top:15px;color:#8daabb">
+            Just A Rather Very Intelligent System
+        </p>
+
+    </section>
+
+    <section class="chatbox">
+
+        <h3>JARVIS ASSISTANT</h3>
+
+        <div id="messages">
+            <div class="message jarvis">
+                JARVIS: Hello Boss! I am ready.
+                What can I do for you?
+            </div>
+        </div>
+
+        <div class="controls">
+
+            <input
+                id="userInput"
+                type="text"
+                placeholder="Ask JARVIS something..."
+            >
+
+            <button onclick="sendMessage()">SEND</button>
+
+            <button class="mic" onclick="startVoice()">🎤</button>
+
+        </div>
+
+    </section>
+
+    <section class="info">
+
+        <h3 style="color:#00d9ff">SYSTEM INFORMATION</h3>
+
+        <p>Interface: Active</p>
+        <p>Voice recognition: Browser dependent</p>
+        <p>Speech output: Browser supported</p>
+        <p>AI backend: Not connected yet</p>
+
+    </section>
+
+</div>
+
+<footer>
+    J.A.R.V.I.S. 3.0 | PERSONAL AI ASSISTANT
+</footer>
+
+<script>
+
+const messages = document.getElementById("messages");
+const input = document.getElementById("userInput");
+
+function updateClock() {
+    document.getElementById("clock").textContent =
+        new Date().toLocaleString();
+}
+
+setInterval(updateClock, 1000);
+updateClock();
+
+function addMessage(text, type) {
+    const div = document.createElement("div");
+    div.className = "message " + type;
+    div.textContent = text;
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+}
+
+function speak(text) {
+    if (!("speechSynthesis" in window)) return;
+
+    speechSynthesis.cancel();
+
+    const speech = new SpeechSynthesisUtterance(text);
+    speech.lang = "en-IN";
+    speech.rate = 1;
+
+    speechSynthesis.speak(speech);
+}
+
+async function sendMessage() {
+
+    const text = input.value.trim();
+
+    if (!text) return;
+
+    addMessage("YOU: " + text, "user");
+    input.value = "";
+
+    // Connect your cloud AI backend here.
+    const API_URL = "";
+
+    if (!API_URL) {
+        const reply =
+            "Boss, my website is working, but my AI backend is not connected yet.";
+
+        addMessage("JARVIS: " + reply, "jarvis");
+        speak(reply);
+        return;
+    }
+
+    try {
+
+        const response = await fetch(API_URL, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                message: text
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error("Server error: " + response.status);
+        }
+
+        const data = await response.json();
+
+        const reply = data.reply || data.response ||
+                      "I received an empty response.";
+
+        addMessage("JARVIS: " + reply, "jarvis");
+        speak(reply);
+
+    } catch (error) {
+
+        const reply =
+            "Sorry Boss, I cannot connect to the AI server.";
+
+        addMessage("JARVIS: " + reply, "jarvis");
+        console.error(error);
+
+    }
+}
+
+input.addEventListener("keydown", function(event) {
+    if (event.key === "Enter") sendMessage();
+});
+
+function startVoice() {
+
+    const SpeechRecognition =
+        window.SpeechRecognition ||
+        window.webkitSpeechRecognition;
+
+    if (!SpeechRecognition) {
+        alert("Voice recognition is not supported by this browser.");
+        return;
+    }
+
+    const recognition = new SpeechRecognition();
+
+    recognition.lang = "en-IN";
+    recognition.interimResults = false;
+
+    recognition.onstart = function() {
+        document.getElementById("status").textContent =
+            "● LISTENING";
+    };
+
+    recognition.onresult = function(event) {
+        input.value =
+            event.results[0][0].transcript;
+        sendMessage();
+    };
+
+    recognition.onerror = function() {
+        document.getElementById("status").textContent =
+            "● ONLINE UI";
+    };
+
+    recognition.onend = function() {
+        document.getElementById("status").textContent =
+            "● ONLINE UI";
+    };
+
+    recognition.start();
+}
+
+</script>
+
+</body>
+</html>
